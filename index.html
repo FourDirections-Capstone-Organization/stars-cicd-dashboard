@@ -642,7 +642,7 @@
             <div class="dora-value" id="dora-lt">-</div>
             <div class="dora-foot">
               <span>Median commit &rarr; deploy</span>
-              <span>Target: &lt;1 day</span>
+              <span>Target: &lt;1 hour</span>
             </div>
           </div>
 
@@ -1017,7 +1017,7 @@
         </table>
         <p style="margin:10px 0 0 0;font-size:11.5px;color:var(--muted);">
           <strong>Reference:</strong>
-          <a href="https://dora.dev/guides/dora-metrics-four-keys/" target="_blank" rel="noopener" style="color:var(--grafana-blue);text-decoration:none;">Google Cloud DORA — Accelerate State of DevOps Report (dora.dev) &rarr;</a>
+          <a href="https://cloud.google.com/blog/products/devops-sre/using-the-four-keys-to-measure-your-devops-performance" target="_blank" rel="noopener" style="color:var(--grafana-blue);text-decoration:none;">Google Cloud DevOps — Using the Four Keys to Measure Your DevOps Performance &rarr;</a>
         </p>
       `;
       document.getElementById('dora-modal').classList.add('open');
@@ -1059,7 +1059,7 @@
       // DORA 2: Lead Time for Changes
       document.getElementById('dora-lt').textContent = formatMsHuman(dora.medianLtMs);
       const ltHours = (dora.medianLtMs || 0) / 3600000;
-      const ltTier = ltHours < 24 ? 'elite' : ltHours < 168 ? 'high' : ltHours < 720 ? 'medium' : 'low';
+      const ltTier = ltHours < 1 ? 'elite' : ltHours < 168 ? 'high' : ltHours < 4320 ? 'medium' : 'low';
       setTier('dora-lt-tier', ltTier);
 
       // DORA 3: Change Failure Rate
@@ -1097,10 +1097,10 @@
           scope: `${scopeLabel} (${dora.leadTimesCount} deploys measured)`,
           currentTier: ltTier,
           tiers: [
-            { tier: 'elite', threshold: 'Less than one day (< 1 day)' },
+            { tier: 'elite', threshold: 'Less than one hour (< 1 hour)' },
             { tier: 'high', threshold: 'Between one day and one week' },
-            { tier: 'medium', threshold: 'Between one week and one month' },
-            { tier: 'low', threshold: 'More than one month (> 1 month)' }
+            { tier: 'medium', threshold: 'Between one month and six months' },
+            { tier: 'low', threshold: 'More than six months (> 6 months)' }
           ]
         },
         cfr: {
