@@ -383,7 +383,10 @@
       const successRate = completed ? Math.round((passed / completed) * 100) : 0;
       const cfr = completed ? Math.round((failed / completed) * 100) : 0;
 
-      const cdRuns = runs.filter(r => (r.name || '').toLowerCase().includes('deploy') || (r.name || '').toLowerCase().includes('azure'));
+      const cdRuns = runs.filter(r => {
+        const n = (r.name || '').toLowerCase();
+        return n === 'continuous deployment' || n.includes('deploy') || n.includes('azure');
+      });
       const cdSuccess = cdRuns.filter(r => r.conclusion === 'success').length;
 
       const durations = runs.map(getDurationSec).filter(s => s !== null);
@@ -613,7 +616,7 @@
       renderTable();
     }
 
-    fetch('runs.json')
+    fetch('runs.json?t=' + Date.now(), { cache: 'no-store' })
       .then(res => {
         if (!res.ok) throw new Error('HTTP ' + res.status);
         return res.json();

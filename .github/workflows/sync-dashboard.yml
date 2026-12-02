@@ -53,22 +53,25 @@ jobs:
               break
             fi
 
-            echo "$RESP" | jq '[.workflow_runs[] | {
-              id,
-              run_number,
-              name,
-              display_title,
-              head_branch,
-              event,
-              status,
-              conclusion,
-              created_at,
-              run_started_at,
-              updated_at,
-              html_url,
-              actor: (if .actor then {login: .actor.login} else null end),
-              head_commit: (if .head_commit then {message: .head_commit.message} else null end)
-            }]' > "tmp_pages/page_${PAGE}.json"
+            echo "$RESP" | jq '[.workflow_runs[]
+              | select(.name == "CI" or .name == "Build and deploy ASP.Net Core app to Azure Web App - STARS")
+              | .name = (if .name == "CI" then "Continuous Integration" else "Continuous Deployment" end)
+              | {
+                id,
+                run_number,
+                name,
+                display_title,
+                head_branch,
+                event,
+                status,
+                conclusion,
+                created_at,
+                run_started_at,
+                updated_at,
+                html_url,
+                actor: (if .actor then {login: .actor.login} else null end),
+                head_commit: (if .head_commit then {message: .head_commit.message} else null end)
+              }]' > "tmp_pages/page_${PAGE}.json"
 
             if [ "$COUNT" -lt 100 ]; then
               break
