@@ -39,29 +39,26 @@
       font-variant-numeric: tabular-nums;
     }
 
-    .app-shell { display: flex; min-height: 100vh; }
+    .app-shell { display: flex; flex-direction: column; min-height: 100vh; }
 
-    /* Left Grafana/DevLake Sidebar */
-    .sidebar {
-      width: 224px;
-      flex-shrink: 0;
-      background: var(--sidebar);
-      border-right: 1px solid var(--border);
+    /* Full-Width GitHub-Style Top Header */
+    .global-header {
+      height: 54px;
+      background: #010409;
+      border-bottom: 1px solid var(--border);
       display: flex;
-      flex-direction: column;
+      align-items: center;
       justify-content: space-between;
-      padding: 12px 8px;
+      padding: 0 18px;
       position: sticky;
       top: 0;
-      height: 100vh;
+      z-index: 40;
+      gap: 12px;
     }
-    .brand {
+    .header-brand {
       display: flex;
       align-items: center;
       gap: 10px;
-      padding: 6px 10px 14px;
-      border-bottom: 1px solid var(--border);
-      margin-bottom: 10px;
     }
     .brand-mark {
       width: 26px;
@@ -75,8 +72,25 @@
       font-size: 13px;
       flex-shrink: 0;
     }
-    .brand-text { font-weight: 700; font-size: 13.5px; color: var(--text-strong); }
-    .brand-sub { display: block; font-size: 11px; color: var(--muted); font-weight: 400; }
+    .header-title { font-weight: 600; font-size: 14.5px; color: var(--text-strong); margin: 0; }
+    .header-sub { font-size: 11.5px; color: var(--muted); border-left: 1px solid var(--border); padding-left: 10px; }
+
+    .workspace-body { display: flex; flex: 1; min-height: calc(100vh - 54px); }
+
+    /* Left Sidebar */
+    .sidebar {
+      width: 224px;
+      flex-shrink: 0;
+      background: #0d1117;
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 14px 8px 12px;
+      position: sticky;
+      top: 54px;
+      height: calc(100vh - 54px);
+    }
 
     .nav-label {
       font-size: 10.5px;
@@ -505,9 +519,10 @@
       .two-col { grid-template-columns: 1fr; }
     }
     @media (max-width: 780px) {
-      .app-shell { flex-direction: column; }
+      .global-header { height: auto; flex-wrap: wrap; padding: 10px 14px; }
+      .header-sub { display: none; }
+      .workspace-body { flex-direction: column; }
       .sidebar { width: 100%; height: auto; position: static; flex-direction: row; flex-wrap: wrap; gap: 8px; }
-      .brand { border-bottom: none; margin-bottom: 0; padding: 4px 8px; }
       .nav-label, .sidebar-footer { display: none; }
       .nav-group { flex-direction: row; flex-wrap: wrap; }
       .nav-btn { width: auto; padding: 6px 10px; }
@@ -518,77 +533,75 @@
 </head>
 <body>
   <div class="app-shell">
-    <!-- Left Sidebar -->
-    <aside class="sidebar">
-      <div>
-        <div class="brand">
-          <div class="brand-mark">S</div>
-          <div class="brand-text">
-            STARS CI/CD
-            <span class="brand-sub">Pipeline Dashboard</span>
-          </div>
+    <!-- Full-Width Top Header -->
+    <header class="global-header">
+      <div class="header-brand">
+        <div class="brand-mark">S</div>
+        <h1 class="header-title">STARS CI/CD Dashboard</h1>
+        <span class="header-sub">GitHub Actions Pipeline Observability</span>
+      </div>
+      <div class="topbar-controls">
+        <span class="sync-text" id="sync-status">Loading...</span>
+        <button id="autosync-btn" class="icon-btn" title="Toggle automatic 120s sync with GitHub Actions" style="border-color:rgba(115,191,105,0.45);color:#73bf69;">
+          <span>&#9679;</span> Auto-Sync: ON
+        </button>
+        <select id="time-range" class="control-select" aria-label="Time range">
+          <option value="all">All Time</option>
+          <option value="7">Last 7 days</option>
+          <option value="14">Last 14 days</option>
+          <option value="30" selected>Last 30 days</option>
+          <option value="90">Last 90 days</option>
+        </select>
+        <button id="refresh-btn" class="icon-btn" title="Reload pipeline data">Refresh</button>
+      </div>
+    </header>
+
+    <div class="workspace-body">
+      <!-- Left Sidebar -->
+      <aside class="sidebar">
+        <div>
+          <div class="nav-label">Dashboards</div>
+          <nav class="nav-group" aria-label="Dashboard views">
+            <button class="nav-btn active" data-tab="overview">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+              Overview
+            </button>
+            <button class="nav-btn" data-tab="ci">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+              Continuous Integration
+            </button>
+            <button class="nav-btn" data-tab="cd">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+              Continuous Deployment
+            </button>
+            <button class="nav-btn" data-tab="runs">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+              All Pipeline Runs
+            </button>
+            <button class="nav-btn" data-tab="failures">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+              Failures &amp; Branches
+            </button>
+          </nav>
         </div>
 
-        <div class="nav-label">Dashboards</div>
-        <nav class="nav-group" aria-label="Dashboard views">
-          <button class="nav-btn active" data-tab="overview">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
-            Overview
-          </button>
-          <button class="nav-btn" data-tab="ci">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
-            Continuous Integration
-          </button>
-          <button class="nav-btn" data-tab="cd">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
-            Continuous Deployment
-          </button>
-          <button class="nav-btn" data-tab="runs">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
-            All Pipeline Runs
-          </button>
-          <button class="nav-btn" data-tab="failures">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-            Failures &amp; Branches
-          </button>
-        </nav>
-      </div>
-
-      <div class="sidebar-footer">
-        <a class="ext-link" href="https://github.com/FourDirections-Capstone-Organization/STARS" target="_blank" rel="noopener">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg>
-          STARS Repository
-        </a>
-        <a class="ext-link" href="https://github.com/FourDirections-Capstone-Organization/STARS/actions" target="_blank" rel="noopener">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-          GitHub Actions
-        </a>
-      </div>
-    </aside>
-
-    <!-- Main Workspace -->
-    <main class="main">
-      <div class="topbar">
-        <h1>STARS CI/CD Dashboard</h1>
-        <div class="topbar-controls">
-          <span class="sync-text" id="sync-status">Loading...</span>
-          <button id="autosync-btn" class="icon-btn" title="Toggle automatic 60s sync with GitHub Actions" style="border-color:rgba(115,191,105,0.45);color:#73bf69;">
-            <span>&#9679;</span> Auto-Sync: ON
-          </button>
-          <select id="time-range" class="control-select" aria-label="Time range">
-            <option value="all">All Time</option>
-            <option value="7">Last 7 days</option>
-            <option value="14">Last 14 days</option>
-            <option value="30" selected>Last 30 days</option>
-            <option value="90">Last 90 days</option>
-          </select>
-          <button id="refresh-btn" class="icon-btn" title="Reload pipeline data">Refresh</button>
+        <div class="sidebar-footer">
+          <a class="ext-link" href="https://github.com/FourDirections-Capstone-Organization/STARS" target="_blank" rel="noopener">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg>
+            STARS Repository
+          </a>
+          <a class="ext-link" href="https://github.com/FourDirections-Capstone-Organization/STARS/actions" target="_blank" rel="noopener">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+            GitHub Actions
+          </a>
         </div>
-      </div>
+      </aside>
 
-      <p class="desc-line">
-        Built for <strong>STARS (Speedex Task Allocation and Recommendation System)</strong> — connected to <strong>GitHub Actions</strong> for automated CI/CD monitoring, DORA engineering metrics, and Azure Web App deployment observability.
-      </p>
+      <!-- Main Workspace -->
+      <main class="main">
+        <p class="desc-line">
+          Built for <strong>STARS (Speedex Task Allocation and Recommendation System)</strong> — connected to <strong>GitHub Actions</strong> for automated CI/CD monitoring, DORA engineering metrics, and Azure Web App deployment observability.
+        </p>
 
       <div class="vars-bar">
         <div class="var-pill">
@@ -859,7 +872,8 @@
           </div>
         </div>
       </section>
-    </main>
+      </main>
+    </div>
   </div>
 
   <!-- DORA Breakdown Modal -->
@@ -1409,7 +1423,7 @@
       btns.push(`<button class="page-btn" ${currentPage === totalPages ? 'disabled' : ''} data-page="${currentPage + 1}">Next &raquo;</button>`);
       controls.innerHTML = btns.join('');
       controls.querySelectorAll('button[data-page]').forEach(b => {
-        b.addEventListener('click', () => { currentPage = parseInt(b.dataset.page, 10); renderRunsTable(); });
+        b.addEventListener('click', () => { currentPage = parseInt(b.dataset.page, 10); saveUiState(); renderRunsTable(); });
       });
     }
 
@@ -1466,20 +1480,56 @@
       }).join('') || '<tr><td colspan="6" class="empty">Zero failures in selected range.</td></tr>';
     }
 
-    function refreshActiveView() {
+    function saveUiState() {
+      try {
+        sessionStorage.setItem('stars_dash_state', JSON.stringify({
+          tab: activeTab,
+          page: currentPage,
+          timeRange: document.getElementById('time-range').value,
+          workflow: document.getElementById('global-workflow').value,
+          search: document.getElementById('search-input').value,
+          branch: document.getElementById('branch-filter').value,
+          status: document.getElementById('status-filter').value,
+          pageSize: document.getElementById('page-size').value
+        }));
+      } catch (_) {}
+    }
+
+    function restoreUiState() {
+      try {
+        const raw = sessionStorage.getItem('stars_dash_state');
+        if (!raw) return;
+        const st = JSON.parse(raw);
+        if (st.timeRange) document.getElementById('time-range').value = st.timeRange;
+        if (st.workflow) document.getElementById('global-workflow').value = st.workflow;
+        if (st.search !== undefined) document.getElementById('search-input').value = st.search;
+        if (st.status) document.getElementById('status-filter').value = st.status;
+        if (st.pageSize) document.getElementById('page-size').value = st.pageSize;
+        if (st.page) currentPage = parseInt(st.page, 10) || 1;
+        if (st.tab) {
+          activeTab = st.tab;
+          document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === activeTab));
+          document.querySelectorAll('.view-section').forEach(s => s.classList.toggle('active', s.id === `tab-${activeTab}`));
+        }
+        window.__savedBranchFilter = st.branch || 'all';
+      } catch (_) {}
+    }
+
+    function refreshActiveView(resetPage = true) {
       scopedRuns = getScopedRuns();
       if (activeTab === 'overview') renderOverview();
       else if (activeTab === 'ci') renderCITab();
       else if (activeTab === 'cd') renderCDTab();
-      else if (activeTab === 'runs') applyTableFilters(true);
+      else if (activeTab === 'runs') applyTableFilters(resetPage);
       else if (activeTab === 'failures') renderFailuresTab();
+      saveUiState();
     }
 
     function switchTab(tab) {
       activeTab = tab;
       document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
       document.querySelectorAll('.view-section').forEach(s => s.classList.toggle('active', s.id === `tab-${tab}`));
-      refreshActiveView();
+      refreshActiveView(true);
     }
 
     function normalizeWorkflowName(name) {
@@ -1534,7 +1584,11 @@
           const synced = data.synced_at ? new Date(data.synced_at).toLocaleString() : 'Unknown';
           document.getElementById('sync-status').textContent = `Synced ${synced}`;
           updateBranchDropdown();
-          refreshActiveView();
+          if (window.__savedBranchFilter && [...document.getElementById('branch-filter').options].some(o => o.value === window.__savedBranchFilter)) {
+            document.getElementById('branch-filter').value = window.__savedBranchFilter;
+            window.__savedBranchFilter = null;
+          }
+          refreshActiveView(false);
           syncLiveFromGitHub();
         })
         .catch(() => { document.getElementById('sync-status').textContent = 'Failed to load runs.json'; });
@@ -1565,14 +1619,15 @@
     });
 
     document.querySelectorAll('.nav-btn[data-tab]').forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
-    document.getElementById('time-range').addEventListener('change', refreshActiveView);
-    document.getElementById('global-workflow').addEventListener('change', refreshActiveView);
+    document.getElementById('time-range').addEventListener('change', () => refreshActiveView(true));
+    document.getElementById('global-workflow').addEventListener('change', () => refreshActiveView(true));
     document.getElementById('refresh-btn').addEventListener('click', loadData);
-    document.getElementById('search-input').addEventListener('input', () => applyTableFilters(true));
-    document.getElementById('branch-filter').addEventListener('change', () => applyTableFilters(true));
-    document.getElementById('status-filter').addEventListener('change', () => applyTableFilters(true));
-    document.getElementById('page-size').addEventListener('change', () => { currentPage = 1; renderRunsTable(); });
+    document.getElementById('search-input').addEventListener('input', () => { applyTableFilters(true); saveUiState(); });
+    document.getElementById('branch-filter').addEventListener('change', () => { applyTableFilters(true); saveUiState(); });
+    document.getElementById('status-filter').addEventListener('change', () => { applyTableFilters(true); saveUiState(); });
+    document.getElementById('page-size').addEventListener('change', () => { currentPage = 1; saveUiState(); renderRunsTable(); });
 
+    restoreUiState();
     loadData();
     startAutoSync();
   </script>
