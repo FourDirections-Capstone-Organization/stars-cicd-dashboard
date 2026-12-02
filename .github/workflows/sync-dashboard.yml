@@ -93,6 +93,21 @@ jobs:
 
           jq -e '.workflow_runs' _site/runs.json > /dev/null
 
+          # Pre-cache jobs & steps for the latest 40 runs in parallel (avoids browser 60 req/hr rate limits)
+          mkdir -p tmp_jobs
+          jq -r '.workflow_runs[:40][].id' _site/runs.json | xargs -P 8 -I {} sh -c '
+            curl -fsSL \
+              -H "Authorization: Bearer $GH_TOKEN" \
+              -H "Accept: application/vnd.github+json" \
+              "https://api.github.com/repos/FourDirections-Capstone-Organization/STARS/actions/runs/{}/jobs?per_page=50" \
+              | jq -c "{key: \"{}\", value: [.jobs[] | {name, status, conclusion, started_at, completed_at, steps: [.steps[]? | {number, name, status, conclusion, started_at, completed_at}]}]}" > "tmp_jobs/{}.json" 2>/dev/null || true
+          '
+          if ls tmp_jobs/*.json >/dev/null 2>&1; then
+            jq -s 'from_entries' tmp_jobs/*.json > _site/jobs-cache.json
+          else
+            echo '{}' > _site/jobs-cache.json
+          fi
+
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:

@@ -526,17 +526,43 @@
 
       renderHeader(runObj);
 
-      // 3. Fetch live jobs & steps from GitHub Actions API
+      // 3. Check pre-cached jobs-cache.json first (instant, zero rate limit), then sessionStorage, then live GitHub API
+      let jobs = null;
       try {
-        const jobsRes = await fetch(`https://api.github.com/repos/${REPO}/actions/runs/${runId}/jobs`);
-        if (!jobsRes.ok) throw new Error('API rate limit or error');
+        const cacheRes = await fetch('jobs-cache.json?t=' + Date.now(), { cache: 'no-store' });
+        if (cacheRes.ok) {
+          const cacheData = await cacheRes.json();
+          if (cacheData && cacheData[String(runId)]) {
+            jobs = cacheData[String(runId)];
+          }
+        }
+      } catch (_) {}
+
+      if (!jobs) {
+        try {
+          const cached = sessionStorage.getItem('jobs_' + runId);
+          if (cached) jobs = JSON.parse(cached);
+        } catch (_) {}
+      }
+
+      if (jobs) {
+        renderGraph(runObj, jobs);
+        return;
+      }
+
+      try {
+        const jobsRes = await fetch(`https://api.github.com/repos/${REPO}/actions/runs/${runId}/jobs?per_page=50`);
+        if (!jobsRes.ok) throw new Error(`HTTP ${jobsRes.status}`);
         const jobsData = await jobsRes.json();
-        renderGraph(runObj, jobsData.jobs || []);
-      } catch (_) {
+        const liveJobs = jobsData.jobs || [];
+        try { sessionStorage.setItem('jobs_' + runId, JSON.stringify(liveJobs)); } catch (_) {}
+        renderGraph(runObj, liveJobs);
+      } catch (err) {
         renderGraph(runObj, []);
-        document.getElementById('graph-sub').textContent = 'GitHub API rate limit reached — click "View Source & Logs on GitHub Actions" for full job logs.';
+        const reason = (err && err.message) ? err.message : 'Network or rate limit error';
+        document.getElementById('graph-sub').textContent = `Live GitHub API unavailable (${reason}) — click "View Source & Logs on GitHub Actions" for full logs.`;
         document.getElementById('steps-list').innerHTML =
-          `<div class="notice">Live step breakdown could not be fetched from GitHub API right now. <a href="${escapeHtml(runObj.html_url)}" target="_blank" rel="noopener" style="color:#60a5fa;">Open run on GitHub Actions &rarr;</a></div>`;
+          `<div class="notice">Step breakdown could not be fetched (${escapeHtml(reason)} — GitHub allows 60 unauthenticated API requests/hour per IP). <a href="${escapeHtml(runObj.html_url)}" target="_blank" rel="noopener" style="color:#5794f2;">Open run on GitHub Actions &rarr;</a></div>`;
       }
     }
 
