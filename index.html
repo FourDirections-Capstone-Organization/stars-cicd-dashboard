@@ -3,57 +3,54 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>STARS — CI/CD Observability</title>
+  <title>STARS — DORA &amp; CI/CD Engineering Dashboard</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
   <style>
     :root {
-      --bg: #090b10;
-      --sidebar: #0e1118;
-      --panel: #131722;
-      --panel-alt: #181d2b;
-      --border: rgba(255, 255, 255, 0.08);
-      --border-hover: rgba(255, 255, 255, 0.16);
-      --text: #f1f5f9;
-      --muted: #8b95a7;
-      --green: #34d399;
-      --red: #f87171;
-      --yellow: #fbbf24;
-      --accent: #3b82f6;
-      --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --bg: #0b0c0e;
+      --sidebar: #111217;
+      --panel: #181b1f;
+      --panel-header: #1d2025;
+      --border: #2a2e35;
+      --text: #ccccdc;
+      --text-strong: #f4f5f7;
+      --muted: #8e929b;
+      --grafana-blue: #5794f2;
+      --grafana-green: #73bf69;
+      --grafana-amber: #fade2a;
+      --grafana-orange: #ff9830;
+      --grafana-red: #f2495c;
+      --grafana-purple: #b877d9;
+      --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      background:
-        radial-gradient(900px 420px at 70% -10%, rgba(59, 130, 246, 0.10), transparent 60%),
-        var(--bg);
+      background: var(--bg);
       color: var(--text);
       font-family: var(--font-sans);
-      font-size: 13.5px;
+      font-size: 13px;
       line-height: 1.5;
       -webkit-font-smoothing: antialiased;
       font-variant-numeric: tabular-nums;
     }
 
-    .app-shell {
-      display: flex;
-      min-height: 100vh;
-    }
+    .app-shell { display: flex; min-height: 100vh; }
 
-    /* Left Sidebar */
+    /* Left Grafana/DevLake Sidebar */
     .sidebar {
-      width: 220px;
+      width: 224px;
       flex-shrink: 0;
       background: var(--sidebar);
       border-right: 1px solid var(--border);
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      padding: 14px 10px;
+      padding: 12px 8px;
       position: sticky;
       top: 0;
       height: 100vh;
@@ -62,38 +59,25 @@
       display: flex;
       align-items: center;
       gap: 10px;
-      padding: 6px 10px 16px;
+      padding: 6px 10px 14px;
       border-bottom: 1px solid var(--border);
-      margin-bottom: 12px;
+      margin-bottom: 10px;
     }
-    .brand-icon {
-      width: 28px;
-      height: 28px;
-      border-radius: 7px;
-      background: linear-gradient(135deg, #ff6b2b, #f59e0b);
+    .brand-mark {
+      width: 26px;
+      height: 26px;
+      border-radius: 4px;
+      background: #ff780a;
       display: grid;
       place-items: center;
       font-weight: 800;
       color: #fff;
-      font-size: 14px;
+      font-size: 13px;
       flex-shrink: 0;
     }
-    .brand-text {
-      font-weight: 700;
-      font-size: 14px;
-      letter-spacing: -0.01em;
-    }
-    .brand-sub {
-      display: block;
-      font-size: 11px;
-      color: var(--muted);
-      font-weight: 400;
-    }
-    .nav-group {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
+    .brand-text { font-weight: 700; font-size: 13.5px; color: var(--text-strong); }
+    .brand-sub { display: block; font-size: 11px; color: var(--muted); font-weight: 400; }
+
     .nav-label {
       font-size: 10.5px;
       text-transform: uppercase;
@@ -102,150 +86,91 @@
       padding: 8px 10px 4px;
       font-weight: 600;
     }
+    .nav-group { display: flex; flex-direction: column; gap: 2px; }
     .nav-btn {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 9px;
       width: 100%;
       background: transparent;
       border: none;
       color: var(--muted);
-      padding: 9px 10px;
-      border-radius: 6px;
-      font-size: 13px;
+      padding: 8px 10px;
+      border-radius: 4px;
+      font-family: var(--font-sans);
+      font-size: 12.5px;
       font-weight: 500;
       cursor: pointer;
       text-align: left;
       position: relative;
-      transition: background 0.15s, color 0.15s;
     }
-    .nav-btn:hover {
-      background: rgba(255, 255, 255, 0.04);
-      color: var(--text);
-    }
-    .nav-btn.active {
-      background: rgba(59, 130, 246, 0.14);
-      color: #fff;
-      font-weight: 600;
-    }
+    .nav-btn:hover { background: rgba(255, 255, 255, 0.04); color: var(--text-strong); }
+    .nav-btn.active { background: #1f242c; color: var(--text-strong); font-weight: 600; }
     .nav-btn.active::before {
       content: "";
       position: absolute;
-      left: 0;
-      top: 6px;
-      bottom: 6px;
+      left: 0; top: 4px; bottom: 4px;
       width: 3px;
-      background: var(--accent);
-      border-radius: 0 3px 3px 0;
+      background: var(--grafana-orange);
+      border-radius: 0 2px 2px 0;
     }
-    .nav-btn svg {
-      width: 16px;
-      height: 16px;
-      flex-shrink: 0;
-      opacity: 0.9;
-    }
+    .nav-btn svg { width: 15px; height: 15px; flex-shrink: 0; }
+
     .sidebar-footer {
       border-top: 1px solid var(--border);
-      padding-top: 10px;
+      padding-top: 8px;
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 2px;
     }
     .ext-link {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 9px;
       color: var(--muted);
       text-decoration: none;
-      padding: 8px 10px;
-      border-radius: 6px;
-      font-size: 12.5px;
+      padding: 7px 10px;
+      border-radius: 4px;
+      font-size: 12px;
     }
-    .ext-link:hover {
-      background: rgba(255, 255, 255, 0.04);
-      color: var(--text);
-    }
-    .ext-link svg { width: 15px; height: 15px; flex-shrink: 0; }
+    .ext-link:hover { background: rgba(255, 255, 255, 0.04); color: var(--text-strong); }
+    .ext-link svg { width: 14px; height: 14px; flex-shrink: 0; }
 
-    /* Main Content */
-    .main {
-      flex: 1;
-      min-width: 0;
-      padding: 18px 24px 40px;
-    }
+    /* Main Workspace */
+    .main { flex: 1; min-width: 0; padding: 16px 22px 40px; }
+
     .topbar {
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
       gap: 12px;
-      margin-bottom: 10px;
+      margin-bottom: 6px;
     }
-    .title-row {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-    .title-row h1 {
-      margin: 0;
-      font-size: 20px;
-      font-weight: 700;
-    }
-    .topbar-controls {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
-    }
-    .sync-text {
-      font-size: 12px;
-      color: var(--muted);
-      margin-right: 4px;
-    }
+    .topbar h1 { margin: 0; font-size: 18px; font-weight: 600; color: var(--text-strong); }
+    .topbar-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .sync-text { font-size: 11.5px; color: var(--muted); }
     .control-select, .icon-btn {
       background: var(--panel);
-      color: var(--text);
+      color: var(--text-strong);
       border: 1px solid var(--border);
-      border-radius: 5px;
-      padding: 6px 10px;
-      font-size: 12.5px;
+      border-radius: 3px;
+      padding: 5px 10px;
+      font-family: var(--font-sans);
+      font-size: 12px;
       cursor: pointer;
     }
-    .icon-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .icon-btn:hover, .control-select:hover { border-color: #3d434f; }
+    .icon-btn { display: inline-flex; align-items: center; gap: 6px; }
+    .icon-btn:hover, .control-select:hover { border-color: #464c56; }
 
-    .tags-row {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 6px;
-      margin-bottom: 8px;
-    }
-    .tag {
-      font-size: 11px;
-      padding: 2px 8px;
-      border-radius: 4px;
-      background: rgba(168, 116, 36, 0.22);
-      color: #e6b86a;
-      border: 1px solid rgba(168, 116, 36, 0.45);
-      font-weight: 500;
-    }
-    .desc-line {
-      color: var(--muted);
-      font-size: 13px;
-      margin: 0 0 14px 0;
-    }
+    .desc-line { color: var(--muted); font-size: 12.5px; margin: 0 0 14px 0; }
 
-    /* Variable Pills Bar (Grafana-style) */
+    /* Grafana Variable Bar */
     .vars-bar {
       display: flex;
       flex-wrap: wrap;
-      gap: 10px;
-      margin-bottom: 16px;
+      gap: 8px;
+      margin-bottom: 14px;
       align-items: center;
     }
     .var-pill {
@@ -253,265 +178,239 @@
       align-items: center;
       background: var(--panel);
       border: 1px solid var(--border);
-      border-radius: 5px;
-      overflow: hidden;
-      font-size: 12.5px;
-    }
-    .var-key {
-      padding: 5px 10px;
-      color: #7eb2ff;
-      background: var(--panel-alt);
-      border-right: 1px solid var(--border);
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      border-radius: 3px;
       font-size: 12px;
     }
-    .var-val {
-      padding: 5px 10px;
-      color: var(--text);
+    .var-key {
+      padding: 4px 8px;
+      color: var(--grafana-blue);
+      background: var(--panel-header);
+      border-right: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
     }
+    .var-val { padding: 4px 10px; color: var(--text-strong); }
     .var-pill select {
       background: transparent;
-      color: var(--text);
+      color: var(--text-strong);
       border: none;
-      padding: 5px 10px;
-      font-size: 12.5px;
+      padding: 4px 8px;
+      font-size: 12px;
+      font-family: var(--font-sans);
       outline: none;
       cursor: pointer;
     }
-    .var-pill select option { background: var(--panel); color: var(--text); }
+    .var-pill select option { background: var(--panel); color: var(--text-strong); }
 
-    /* Bento Grid (Overview) */
-    .bento {
-      display: grid;
-      grid-template-columns: 360px 1fr;
-      gap: 12px;
-      margin-bottom: 16px;
-    }
-    .tiles-col {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 10px;
-    }
-    .tile {
-      border-radius: 12px;
-      border: 1px solid var(--border);
-      background: var(--panel);
-      padding: 12px 14px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      min-height: 116px;
-      transition: border-color 0.15s, transform 0.15s;
-    }
-    .tile:hover { border-color: var(--border-hover); transform: translateY(-1px); }
-    .tile-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
+    /* Section Row Label (DevLake style) */
+    .row-heading {
       font-size: 12px;
       font-weight: 600;
-      color: var(--muted);
-      margin-bottom: 8px;
-    }
-    .info-dot {
-      font-size: 11px;
-      color: var(--muted);
-      cursor: help;
-    }
-    .tile-body {
-      flex: 1;
-      border-radius: 8px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 12px 8px;
-      text-align: center;
-    }
-    .tile-blue .tile-body {
-      background: linear-gradient(135deg, rgba(37, 99, 235, 0.28), rgba(29, 78, 216, 0.14));
-      border: 1px solid rgba(59, 130, 246, 0.35);
-    }
-    .tile-amber .tile-body {
-      background: linear-gradient(135deg, rgba(217, 119, 6, 0.24), rgba(180, 83, 9, 0.12));
-      border: 1px solid rgba(245, 158, 11, 0.32);
-    }
-    .tile-num {
-      font-size: 26px;
-      font-weight: 800;
-      color: #fff;
-      letter-spacing: -0.02em;
-      line-height: 1.15;
-    }
-    .tile-unit {
-      font-size: 11.5px;
-      color: rgba(241, 245, 249, 0.78);
-      margin-top: 3px;
-    }
-
-    .charts-col {
-      display: grid;
-      grid-template-columns: 1.35fr 1fr;
-      gap: 12px;
-    }
-    .panel {
-      background: var(--panel);
+      color: var(--text-strong);
+      background: var(--panel-header);
       border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 14px 16px;
-      display: flex;
-      flex-direction: column;
-    }
-    .panel-title {
-      font-size: 12.5px;
-      font-weight: 600;
+      border-radius: 3px;
+      padding: 6px 12px;
       margin: 0 0 10px 0;
       display: flex;
       justify-content: space-between;
       align-items: center;
     }
-    .chart-wrap {
-      position: relative;
-      height: 175px;
-      width: 100%;
-    }
-    .doughnut-wrap {
-      position: relative;
-      height: 175px;
-      width: 100%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .doughnut-center {
-      position: absolute;
-      top: 44%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-      text-align: center;
-      pointer-events: none;
-    }
-    .doughnut-center .dc-val { font-size: 20px; font-weight: 700; color: #fff; display: block; }
-    .doughnut-center .dc-lbl { font-size: 11px; color: var(--muted); }
+    .row-heading span.sub { font-weight: 400; color: var(--muted); font-size: 11.5px; }
 
-    /* Secondary View Grids */
+    /* 4 DORA Metric Panels */
+    .dora-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .dora-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 114px;
+    }
+    .dora-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .dora-title { font-size: 12px; font-weight: 600; color: var(--text-strong); }
+    .tier-badge {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 2px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .tier-elite { background: rgba(115, 191, 105, 0.16); color: var(--grafana-green); border: 1px solid rgba(115, 191, 105, 0.35); }
+    .tier-high { background: rgba(87, 148, 242, 0.16); color: var(--grafana-blue); border: 1px solid rgba(87, 148, 242, 0.35); }
+    .tier-medium { background: rgba(250, 222, 42, 0.14); color: var(--grafana-amber); border: 1px solid rgba(250, 222, 42, 0.35); }
+    .tier-low { background: rgba(242, 73, 92, 0.16); color: var(--grafana-red); border: 1px solid rgba(242, 73, 92, 0.35); }
+
+    .dora-value {
+      font-size: 26px;
+      font-weight: 700;
+      color: var(--text-strong);
+      line-height: 1.15;
+    }
+    .dora-foot {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 6px;
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    /* Secondary KPI Strip */
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .mini-stat {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      padding: 10px 14px;
+    }
+    .mini-lbl { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .mini-val { font-size: 20px; font-weight: 700; color: var(--text-strong); margin-top: 4px; }
+    .mini-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+    /* Grafana Chart Panels */
     .two-col {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 12px;
-      margin-bottom: 16px;
+      gap: 10px;
+      margin-bottom: 14px;
     }
-    .chart-tall { position: relative; height: 240px; width: 100%; }
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+    }
+    .two-col .panel { margin-bottom: 0; }
+    .panel-title {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-strong);
+      margin: 0 0 10px 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .panel-sub { font-size: 11px; color: var(--muted); font-weight: 400; }
+    .chart-box { position: relative; height: 220px; width: 100%; }
 
-    /* Table & Filters */
+    /* Filters & Table */
     .filters-bar {
       display: flex;
       flex-wrap: wrap;
-      gap: 10px;
-      margin-bottom: 12px;
+      gap: 8px;
+      margin-bottom: 10px;
       align-items: center;
     }
     input[type="search"], .filter-select {
       background: var(--panel);
-      color: var(--text);
+      color: var(--text-strong);
       border: 1px solid var(--border);
-      border-radius: 5px;
-      padding: 7px 11px;
-      font-size: 13px;
+      border-radius: 3px;
+      padding: 6px 10px;
+      font-family: var(--font-sans);
+      font-size: 12.5px;
       outline: none;
     }
     input[type="search"] { min-width: 240px; flex: 1 1 240px; max-width: 340px; }
-    input[type="search"]:focus, .filter-select:focus { border-color: var(--accent); }
+    input[type="search"]:focus, .filter-select:focus { border-color: var(--grafana-blue); }
 
     .table-wrap {
       overflow-x: auto;
       background: var(--panel);
       border: 1px solid var(--border);
-      border-radius: 6px;
+      border-radius: 3px;
     }
     table { width: 100%; border-collapse: collapse; min-width: 800px; }
-    th, td { text-align: left; padding: 10px 13px; border-bottom: 1px solid #1e2128; font-size: 13px; vertical-align: middle; }
-    th { background: var(--panel-alt); color: var(--muted); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; }
+    th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid #22252b; font-size: 12.5px; vertical-align: middle; }
+    th { background: var(--panel-header); color: var(--muted); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: 0.03em; }
     tr:last-child td { border-bottom: none; }
-    tr:hover td { background: rgba(255, 255, 255, 0.02); }
-    .run-link { color: #60a5fa; text-decoration: none; font-weight: 600; }
+    tr:hover td { background: rgba(255, 255, 255, 0.025); }
+    .run-link { color: var(--grafana-blue); text-decoration: none; font-weight: 600; font-family: var(--font-mono); font-size: 12px; }
     .run-link:hover { text-decoration: underline; }
-    .wf-name { font-weight: 600; display: block; }
-    .commit-title { color: var(--muted); font-size: 12px; display: block; max-width: 330px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    code {
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid var(--border);
-      padding: 2px 7px;
-      border-radius: 5px;
-      font-family: var(--font-mono);
-      font-size: 11.5px;
-    }
-    .badge { padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 600; display: inline-block; }
-    .success { background: rgba(63, 185, 80, 0.16); color: var(--green); }
-    .failure { background: rgba(224, 83, 71, 0.16); color: var(--red); }
-    .other { background: rgba(227, 167, 59, 0.16); color: var(--yellow); }
-    .empty { text-align: center; padding: 28px; color: var(--muted); }
+    .wf-name { font-weight: 600; color: var(--text-strong); display: block; }
+    .commit-title { color: var(--muted); font-size: 11.5px; display: block; max-width: 340px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    code { background: #22252b; border: 1px solid #2e323b; padding: 1px 6px; border-radius: 3px; font-family: var(--font-mono); font-size: 11.5px; color: var(--text-strong); }
+    .badge { padding: 2px 8px; border-radius: 2px; font-size: 10.5px; font-weight: 700; display: inline-block; letter-spacing: 0.03em; }
+    .success { background: rgba(115, 191, 105, 0.16); color: var(--grafana-green); }
+    .failure { background: rgba(242, 73, 92, 0.16); color: var(--grafana-red); }
+    .other { background: rgba(250, 222, 42, 0.14); color: var(--grafana-amber); }
+    .empty { text-align: center; padding: 26px; color: var(--muted); }
 
     .pagination {
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
-      gap: 12px;
-      margin-top: 12px;
-      font-size: 12.5px;
+      gap: 10px;
+      margin-top: 10px;
+      font-size: 12px;
       color: var(--muted);
     }
-    .page-controls { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+    .page-controls { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
     .page-btn {
       background: var(--panel);
       color: var(--text);
       border: 1px solid var(--border);
-      border-radius: 5px;
-      padding: 5px 10px;
-      font-size: 12.5px;
+      border-radius: 3px;
+      padding: 4px 9px;
+      font-size: 12px;
       cursor: pointer;
     }
-    .page-btn:hover:not(:disabled) { border-color: var(--accent); }
-    .page-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 600; }
+    .page-btn:hover:not(:disabled) { border-color: var(--grafana-blue); color: var(--text-strong); }
+    .page-btn.active { background: var(--grafana-blue); color: #0b0c0e; border-color: var(--grafana-blue); font-weight: 700; }
     .page-btn:disabled { opacity: 0.4; cursor: not-allowed; }
 
     .view-section { display: none; }
     .view-section.active { display: block; }
 
-    @media (max-width: 1080px) {
-      .bento { grid-template-columns: 1fr; }
-      .charts-col { grid-template-columns: 1fr; }
+    @media (max-width: 1100px) {
+      .dora-grid, .kpi-strip { grid-template-columns: repeat(2, 1fr); }
+      .two-col { grid-template-columns: 1fr; }
     }
     @media (max-width: 780px) {
       .app-shell { flex-direction: column; }
-      .sidebar {
-        width: 100%;
-        height: auto;
-        position: static;
-        flex-direction: row;
-        flex-wrap: wrap;
-        gap: 8px;
-      }
+      .sidebar { width: 100%; height: auto; position: static; flex-direction: row; flex-wrap: wrap; gap: 8px; }
       .brand { border-bottom: none; margin-bottom: 0; padding: 4px 8px; }
       .nav-label, .sidebar-footer { display: none; }
       .nav-group { flex-direction: row; flex-wrap: wrap; }
-      .nav-btn { width: auto; padding: 7px 10px; }
+      .nav-btn { width: auto; padding: 6px 10px; }
       .nav-btn.active::before { display: none; }
-      .two-col { grid-template-columns: 1fr; }
+      .dora-grid, .kpi-strip { grid-template-columns: 1fr; }
     }
   </style>
 </head>
 <body>
   <div class="app-shell">
-    <!-- Left Sidebar Navigation -->
+    <!-- Left Sidebar -->
     <aside class="sidebar">
       <div>
         <div class="brand">
-          <div class="brand-icon">S</div>
+          <div class="brand-mark">S</div>
           <div class="brand-text">
-            STARS CI/CD
-            <span class="brand-sub">Observability</span>
+            STARS DevLake
+            <span class="brand-sub">DORA &amp; CI/CD</span>
           </div>
         </div>
 
@@ -519,23 +418,23 @@
         <nav class="nav-group" aria-label="Dashboard views">
           <button class="nav-btn active" data-tab="overview">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
-            Overview
+            DORA Overview
+          </button>
+          <button class="nav-btn" data-tab="ci">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+            Continuous Integration
+          </button>
+          <button class="nav-btn" data-tab="cd">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+            Continuous Deployment
           </button>
           <button class="nav-btn" data-tab="runs">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
-            Pipeline Runs
-          </button>
-          <button class="nav-btn" data-tab="deployments">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
-            Deployments (CD)
+            All Pipeline Runs
           </button>
           <button class="nav-btn" data-tab="failures">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-            Failures &amp; MTTR
-          </button>
-          <button class="nav-btn" data-tab="branches">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="6" y1="3" x2="6" y2="15"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/></svg>
-            Branches &amp; Actors
+            Failures &amp; Branches
           </button>
         </nav>
       </div>
@@ -555,13 +454,11 @@
     <!-- Main Workspace -->
     <main class="main">
       <div class="topbar">
-        <div class="title-row">
-          <h1>STARS — CI/CD Pipeline Dashboard &amp; Observability</h1>
-        </div>
+        <h1>STARS — DORA &amp; CI/CD Pipeline Dashboard</h1>
         <div class="topbar-controls">
           <span class="sync-text" id="sync-status">Loading...</span>
-          <button id="autosync-btn" class="icon-btn" title="Toggle automatic 60s sync with GitHub Actions" style="border-color:#234e32;color:#3fb950;">
-            <span id="autosync-dot">&#9679;</span> Auto-Sync: ON
+          <button id="autosync-btn" class="icon-btn" title="Toggle automatic 60s sync with GitHub Actions" style="border-color:rgba(115,191,105,0.45);color:#73bf69;">
+            <span>&#9679;</span> Auto-Sync: ON
           </button>
           <select id="time-range" class="control-select" aria-label="Time range">
             <option value="all">All Time</option>
@@ -570,25 +467,22 @@
             <option value="30" selected>Last 30 days</option>
             <option value="90">Last 90 days</option>
           </select>
-          <button id="refresh-btn" class="icon-btn" title="Reload pipeline data">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
-            Refresh
-          </button>
+          <button id="refresh-btn" class="icon-btn" title="Reload pipeline data">Refresh</button>
         </div>
       </div>
 
       <p class="desc-line">
-        Built for <strong>STARS (Speedex Task Allocation and Review System)</strong> — connected to <strong>GitHub Actions</strong> for automated CI/CD pipeline monitoring, build telemetry, and Azure Web App deployment observability.
+        Built for <strong>STARS (Speedex Task Allocation and Recommendation System)</strong> — connected to <strong>GitHub Actions</strong> for automated CI/CD monitoring, DORA engineering metrics, and Azure Web App deployment observability.
       </p>
 
       <div class="vars-bar">
         <div class="var-pill">
-          <span class="var-key">$repository</span>
+          <span class="var-key">project</span>
           <span class="var-val">FourDirections-Capstone-Organization/STARS</span>
         </div>
         <div class="var-pill">
-          <span class="var-key">$workflow</span>
-          <select id="global-workflow" aria-label="Global workflow filter">
+          <span class="var-key">pipeline</span>
+          <select id="global-workflow" aria-label="Global pipeline filter">
             <option value="all">All (CI + CD)</option>
             <option value="Continuous Integration">Continuous Integration</option>
             <option value="Continuous Deployment">Continuous Deployment</option>
@@ -596,83 +490,108 @@
         </div>
       </div>
 
-      <!-- TAB 1: OVERVIEW -->
+      <!-- TAB 1: DORA OVERVIEW -->
       <section id="tab-overview" class="view-section active">
-        <div class="bento">
-          <!-- Left 2x3 Colored KPI Tiles -->
-          <div class="tiles-col">
-            <div class="tile tile-blue">
-              <div class="tile-header"><span># Pipeline Runs</span><span class="info-dot" title="Total CI/CD runs in selected range">&#9432;</span></div>
-              <div class="tile-body">
-                <div class="tile-num" id="kpi-total">-</div>
-                <div class="tile-unit">runs</div>
-              </div>
+        <div class="row-heading">
+          <span>DORA Metrics (Software Delivery Performance)</span>
+          <span class="sub">Benchmarked against DORA Elite / High / Medium / Low tiers</span>
+        </div>
+
+        <div class="dora-grid">
+          <div class="dora-card">
+            <div class="dora-top">
+              <span class="dora-title">Deployment Frequency</span>
+              <span class="tier-badge tier-elite" id="dora-df-tier">-</span>
             </div>
-            <div class="tile tile-blue">
-              <div class="tile-header"><span># Active Branches</span><span class="info-dot" title="Distinct branches built or deployed">&#9432;</span></div>
-              <div class="tile-body">
-                <div class="tile-num" id="kpi-branches">-</div>
-                <div class="tile-unit">branches</div>
-              </div>
-            </div>
-            <div class="tile tile-amber">
-              <div class="tile-header"><span>Success Rate</span><span class="info-dot" title="Percentage of completed runs that passed">&#9432;</span></div>
-              <div class="tile-body">
-                <div class="tile-num" id="kpi-rate">-</div>
-                <div class="tile-unit" id="kpi-rate-sub">- passed</div>
-              </div>
-            </div>
-            <div class="tile tile-amber">
-              <div class="tile-header"><span>Avg Duration</span><span class="info-dot" title="Mean pipeline execution time">&#9432;</span></div>
-              <div class="tile-body">
-                <div class="tile-num" id="kpi-dur">-</div>
-                <div class="tile-unit">per run</div>
-              </div>
-            </div>
-            <div class="tile tile-amber">
-              <div class="tile-header"><span>CD Deployments</span><span class="info-dot" title="Azure Web App deployment runs">&#9432;</span></div>
-              <div class="tile-body">
-                <div class="tile-num" id="kpi-cd">-</div>
-                <div class="tile-unit" id="kpi-cd-sub">- succeeded</div>
-              </div>
-            </div>
-            <div class="tile tile-amber">
-              <div class="tile-header"><span>Mean Time to Recovery</span><span class="info-dot" title="Average time from a failure to the next passing run">&#9432;</span></div>
-              <div class="tile-body">
-                <div class="tile-num" id="kpi-mttr">-</div>
-                <div class="tile-unit">MTTR</div>
-              </div>
+            <div class="dora-value" id="dora-df">-</div>
+            <div class="dora-foot">
+              <span id="dora-df-sub">- successful deploys</span>
+              <span>Target: &ge;1/day</span>
             </div>
           </div>
 
-          <!-- Right 2x2 Charts -->
-          <div class="charts-col">
-            <div class="panel">
-              <div class="panel-title"><span># Pipeline Runs Over Time</span></div>
-              <div class="chart-wrap"><canvas id="overviewTrendChart"></canvas></div>
+          <div class="dora-card">
+            <div class="dora-top">
+              <span class="dora-title">Lead Time for Changes</span>
+              <span class="tier-badge tier-elite" id="dora-lt-tier">-</span>
             </div>
-            <div class="panel">
-              <div class="panel-title"><span># Run Outcomes</span></div>
-              <div class="doughnut-wrap">
-                <canvas id="overviewOutcomeChart"></canvas>
-                <div class="doughnut-center">
-                  <span class="dc-val" id="doughnut-total">-</span>
-                  <span class="dc-lbl">total</span>
-                </div>
-              </div>
+            <div class="dora-value" id="dora-lt">-</div>
+            <div class="dora-foot">
+              <span>Median commit &rarr; deploy</span>
+              <span>Target: &lt;1 day</span>
             </div>
-            <div class="panel">
-              <div class="panel-title"><span>Execution Duration (min / max / avg)</span></div>
-              <div class="chart-wrap"><canvas id="overviewDurChart"></canvas></div>
+          </div>
+
+          <div class="dora-card">
+            <div class="dora-top">
+              <span class="dora-title">Change Failure Rate</span>
+              <span class="tier-badge tier-elite" id="dora-cfr-tier">-</span>
             </div>
-            <div class="panel">
-              <div class="panel-title"><span># Active Contributors</span></div>
-              <div class="chart-wrap"><canvas id="overviewContribChart"></canvas></div>
+            <div class="dora-value" id="dora-cfr">-</div>
+            <div class="dora-foot">
+              <span id="dora-cfr-sub">- failed deploys</span>
+              <span>Target: &le;15%</span>
+            </div>
+          </div>
+
+          <div class="dora-card">
+            <div class="dora-top">
+              <span class="dora-title">Mean Time to Recovery</span>
+              <span class="tier-badge tier-elite" id="dora-mttr-tier">-</span>
+            </div>
+            <div class="dora-value" id="dora-mttr">-</div>
+            <div class="dora-foot">
+              <span>Failed &rarr; next green deploy</span>
+              <span>Target: &lt;1 hour</span>
             </div>
           </div>
         </div>
 
-        <!-- Quick Latest Runs Preview -->
+        <div class="row-heading">
+          <span>CI &amp; CD Operational Summary</span>
+          <span class="sub">Combined Continuous Integration + Continuous Deployment telemetry</span>
+        </div>
+
+        <div class="kpi-strip">
+          <div class="mini-stat">
+            <div class="mini-lbl">Total Pipeline Runs</div>
+            <div class="mini-val" id="ov-total">-</div>
+            <div class="mini-sub" id="ov-total-sub">- CI / - CD</div>
+          </div>
+          <div class="mini-stat">
+            <div class="mini-lbl">CI Build Pass Rate</div>
+            <div class="mini-val" style="color:var(--grafana-green)" id="ov-ci-rate">-</div>
+            <div class="mini-sub" id="ov-ci-sub">- passed / - failed</div>
+          </div>
+          <div class="mini-stat">
+            <div class="mini-lbl">CD Deploy Pass Rate</div>
+            <div class="mini-val" style="color:var(--grafana-blue)" id="ov-cd-rate">-</div>
+            <div class="mini-sub" id="ov-cd-sub">- passed / - failed</div>
+          </div>
+          <div class="mini-stat">
+            <div class="mini-lbl">Avg Pipeline Duration</div>
+            <div class="mini-val" id="ov-dur">-</div>
+            <div class="mini-sub" id="ov-branches">- active branches</div>
+          </div>
+        </div>
+
+        <div class="two-col">
+          <div class="panel">
+            <div class="panel-title">
+              <span>Daily CI vs. CD Volume</span>
+              <span class="panel-sub">Continuous Integration &amp; Continuous Deployment</span>
+            </div>
+            <div class="chart-box"><canvas id="ovVolumeChart"></canvas></div>
+          </div>
+          <div class="panel">
+            <div class="panel-title">
+              <span>Pipeline Success Rate Trend (%)</span>
+              <span class="panel-sub">Daily pass percentage</span>
+            </div>
+            <div class="chart-box"><canvas id="ovSuccessChart"></canvas></div>
+          </div>
+        </div>
+
         <div class="panel">
           <div class="panel-title">
             <span>Latest Pipeline Runs</span>
@@ -690,13 +609,79 @@
                   <th>Timestamp</th>
                 </tr>
               </thead>
-              <tbody id="overview-recent-runs"></tbody>
+              <tbody id="ov-recent-tbody"></tbody>
             </table>
           </div>
         </div>
       </section>
 
-      <!-- TAB 2: ALL PIPELINE RUNS (WITH PAGINATION) -->
+      <!-- TAB 2: CONTINUOUS INTEGRATION (CI) -->
+      <section id="tab-ci" class="view-section">
+        <div class="row-heading">
+          <span>Continuous Integration (CI)</span>
+          <span class="sub">Backend (.NET 9), Frontend (React + Vite), Docker Images</span>
+        </div>
+        <div class="kpi-strip">
+          <div class="mini-stat"><div class="mini-lbl">CI Runs</div><div class="mini-val" id="ci-total">-</div><div class="mini-sub">In selected range</div></div>
+          <div class="mini-stat"><div class="mini-lbl">CI Pass Rate</div><div class="mini-val" style="color:var(--grafana-green)" id="ci-rate">-</div><div class="mini-sub" id="ci-pf">-</div></div>
+          <div class="mini-stat"><div class="mini-lbl">Avg CI Duration</div><div class="mini-val" id="ci-avg">-</div><div class="mini-sub" id="ci-p95">p95: -</div></div>
+          <div class="mini-stat"><div class="mini-lbl">CI MTTR</div><div class="mini-val" id="ci-mttr">-</div><div class="mini-sub">Build recovery time</div></div>
+        </div>
+        <div class="two-col">
+          <div class="panel">
+            <div class="panel-title"><span>CI Builds Over Time (Passed vs. Failed)</span></div>
+            <div class="chart-box"><canvas id="ciTrendChart"></canvas></div>
+          </div>
+          <div class="panel">
+            <div class="panel-title"><span>CI Build Duration (Recent 30 Runs)</span></div>
+            <div class="chart-box"><canvas id="ciDurChart"></canvas></div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-title"><span>Recent Continuous Integration Runs</span></div>
+          <div class="table-wrap" style="border:none;">
+            <table>
+              <thead><tr><th>Run</th><th>Commit</th><th>Branch</th><th>Trigger</th><th>Actor</th><th>Duration</th><th>Status</th><th>Timestamp</th></tr></thead>
+              <tbody id="ci-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: CONTINUOUS DEPLOYMENT (CD) -->
+      <section id="tab-cd" class="view-section">
+        <div class="row-heading">
+          <span>Continuous Deployment (CD)</span>
+          <span class="sub">Azure Web App Release &amp; Unit Tests</span>
+        </div>
+        <div class="kpi-strip">
+          <div class="mini-stat"><div class="mini-lbl">Total Deploys</div><div class="mini-val" style="color:var(--grafana-blue)" id="cd-total">-</div><div class="mini-sub" id="cd-ok">- succeeded</div></div>
+          <div class="mini-stat"><div class="mini-lbl">Deploy Frequency</div><div class="mini-val" id="cd-freq">-</div><div class="mini-sub">Deploys / active day</div></div>
+          <div class="mini-stat"><div class="mini-lbl">Lead Time (Median)</div><div class="mini-val" id="cd-lt">-</div><div class="mini-sub">Commit &rarr; Azure live</div></div>
+          <div class="mini-stat"><div class="mini-lbl">Change Failure Rate</div><div class="mini-val" style="color:var(--grafana-red)" id="cd-cfr">-</div><div class="mini-sub" id="cd-mttr">MTTR: -</div></div>
+        </div>
+        <div class="two-col">
+          <div class="panel">
+            <div class="panel-title"><span>Deployments Over Time (Succeeded vs. Failed)</span></div>
+            <div class="chart-box"><canvas id="cdTrendChart"></canvas></div>
+          </div>
+          <div class="panel">
+            <div class="panel-title"><span>Deployment Duration (Recent 30 Deploys)</span></div>
+            <div class="chart-box"><canvas id="cdDurChart"></canvas></div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-title"><span>Recent Continuous Deployment Runs</span></div>
+          <div class="table-wrap" style="border:none;">
+            <table>
+              <thead><tr><th>Run</th><th>Commit</th><th>Branch</th><th>Actor</th><th>Duration</th><th>Status</th><th>Timestamp</th></tr></thead>
+              <tbody id="cd-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: ALL PIPELINE RUNS -->
       <section id="tab-runs" class="view-section">
         <div class="filters-bar">
           <input type="search" id="search-input" placeholder="Search commit, run #, branch, or actor..." />
@@ -713,111 +698,50 @@
             <option value="50">50 / page</option>
           </select>
         </div>
-
         <div class="table-wrap">
           <table>
             <thead>
-              <tr>
-                <th>Run</th>
-                <th>Pipeline / Commit</th>
-                <th>Branch</th>
-                <th>Trigger</th>
-                <th>Actor</th>
-                <th>Duration</th>
-                <th>Status</th>
-                <th>Timestamp</th>
-              </tr>
+              <tr><th>Run</th><th>Pipeline / Commit</th><th>Branch</th><th>Trigger</th><th>Actor</th><th>Duration</th><th>Status</th><th>Timestamp</th></tr>
             </thead>
             <tbody id="runs-tbody"></tbody>
           </table>
         </div>
-
         <div class="pagination">
           <div id="page-info">Showing 0–0 of 0 runs</div>
           <div class="page-controls" id="page-controls"></div>
         </div>
       </section>
 
-      <!-- TAB 3: DEPLOYMENTS (CD) -->
-      <section id="tab-deployments" class="view-section">
-        <div class="two-col">
-          <div class="panel">
-            <div class="panel-title"><span>Azure Web App Deployments Over Time</span></div>
-            <div class="chart-tall"><canvas id="cdTrendChart"></canvas></div>
-          </div>
-          <div class="panel">
-            <div class="panel-title"><span>Deployment Duration (Recent 25 Deploys)</span></div>
-            <div class="chart-tall"><canvas id="cdDurChart"></canvas></div>
-          </div>
-        </div>
-        <div class="panel">
-          <div class="panel-title"><span>Recent Continuous Deployment Runs</span></div>
-          <div class="table-wrap" style="border:none;">
-            <table>
-              <thead>
-                <tr>
-                  <th>Run</th>
-                  <th>Commit</th>
-                  <th>Branch</th>
-                  <th>Actor</th>
-                  <th>Duration</th>
-                  <th>Status</th>
-                  <th>Timestamp</th>
-                </tr>
-              </thead>
-              <tbody id="cd-tbody"></tbody>
-            </table>
-          </div>
-        </div>
-      </section>
-
-      <!-- TAB 4: FAILURES & MTTR -->
+      <!-- TAB 5: FAILURES & BRANCHES -->
       <section id="tab-failures" class="view-section">
         <div class="two-col">
           <div class="panel">
             <div class="panel-title"><span>Failures by Pipeline</span></div>
-            <div class="chart-tall"><canvas id="failByWfChart"></canvas></div>
+            <div class="chart-box"><canvas id="failByWfChart"></canvas></div>
           </div>
           <div class="panel">
-            <div class="panel-title"><span>Change Failure Rate (%)</span></div>
-            <div class="chart-tall"><canvas id="cfrTrendChart"></canvas></div>
+            <div class="panel-title"><span>Top Active Branches</span></div>
+            <div class="chart-box"><canvas id="branchBarChart"></canvas></div>
+          </div>
+        </div>
+        <div class="two-col">
+          <div class="panel">
+            <div class="panel-title"><span>Runs by Contributor (Actor)</span></div>
+            <div class="chart-box"><canvas id="actorBarChart"></canvas></div>
+          </div>
+          <div class="panel">
+            <div class="panel-title"><span>Trigger Events</span></div>
+            <div class="chart-box"><canvas id="triggerChart"></canvas></div>
           </div>
         </div>
         <div class="panel">
           <div class="panel-title"><span>Recent Failed Runs</span></div>
           <div class="table-wrap" style="border:none;">
             <table>
-              <thead>
-                <tr>
-                  <th>Run</th>
-                  <th>Pipeline / Commit</th>
-                  <th>Branch</th>
-                  <th>Actor</th>
-                  <th>Duration</th>
-                  <th>Timestamp</th>
-                </tr>
-              </thead>
+              <thead><tr><th>Run</th><th>Pipeline / Commit</th><th>Branch</th><th>Actor</th><th>Duration</th><th>Timestamp</th></tr></thead>
               <tbody id="failures-tbody"></tbody>
             </table>
           </div>
-        </div>
-      </section>
-
-      <!-- TAB 5: BRANCHES & ACTORS -->
-      <section id="tab-branches" class="view-section">
-        <div class="two-col">
-          <div class="panel">
-            <div class="panel-title"><span>Top Active Branches</span></div>
-            <div class="chart-tall"><canvas id="branchBarChart"></canvas></div>
-          </div>
-          <div class="panel">
-            <div class="panel-title"><span>Runs by Contributor (Actor)</span></div>
-            <div class="chart-tall"><canvas id="actorBarChart"></canvas></div>
-          </div>
-        </div>
-        <div class="panel">
-          <div class="panel-title"><span>Trigger Events Breakdown</span></div>
-          <div class="chart-tall" style="height:200px;"><canvas id="triggerChart"></canvas></div>
         </div>
       </section>
     </main>
@@ -829,10 +753,13 @@
     let tableRuns = [];
     let currentPage = 1;
     let activeTab = 'overview';
+    let autoSyncEnabled = true;
+    let autoSyncTimer = null;
     const charts = {};
 
-    Chart.defaults.color = '#8e95a2';
-    Chart.defaults.borderColor = '#262930';
+    Chart.defaults.color = '#8e929b';
+    Chart.defaults.borderColor = '#2a2e35';
+    Chart.defaults.font.family = 'Inter, sans-serif';
     Chart.defaults.font.size = 11;
 
     function getDurationSec(r) {
@@ -849,23 +776,21 @@
       return m > 0 ? `${m}m ${s}s` : `${s}s`;
     }
 
-    function formatMinutes(ms) {
-      if (!ms || isNaN(ms)) return '-';
+    function formatMsHuman(ms) {
+      if (ms === null || ms === undefined || isNaN(ms)) return '-';
       const mins = Math.round(ms / 60000);
+      if (mins < 1) return `${Math.max(1, Math.round(ms / 1000))}s`;
       if (mins < 60) return `${mins}m`;
       const hrs = Math.floor(mins / 60);
-      return `${hrs}h ${mins % 60}m`;
+      if (hrs < 24) return `${hrs}h ${mins % 60}m`;
+      return `${(hrs / 24).toFixed(1)}d`;
     }
 
     function escapeHtml(str) {
-      return String(str || '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
+      return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
 
-    function computeMTTR(runs) {
+    function computeMTTRMs(runs) {
       const byWf = {};
       [...runs].sort((a, b) => new Date(a.created_at) - new Date(b.created_at)).forEach(r => {
         const key = r.name || 'default';
@@ -885,8 +810,45 @@
           }
         });
       });
-      if (!recoveries.length) return '0m';
-      return formatMinutes(recoveries.reduce((a, b) => a + b, 0) / recoveries.length);
+      return recoveries.length ? recoveries.reduce((a, b) => a + b, 0) / recoveries.length : 0;
+    }
+
+    function computeDora(runs) {
+      const cdRuns = runs.filter(r => r.name === 'Continuous Deployment');
+      const source = cdRuns.length ? cdRuns : runs;
+
+      const okDeploys = source.filter(r => r.conclusion === 'success');
+      const failDeploys = source.filter(r => r.conclusion === 'failure');
+      const completed = okDeploys.length + failDeploys.length;
+
+      // 1. Deployment Frequency (per day across span)
+      const timestamps = source.map(r => new Date(r.created_at).getTime()).filter(t => !isNaN(t));
+      const spanDays = timestamps.length > 1
+        ? Math.max(1, (Math.max(...timestamps) - Math.min(...timestamps)) / 86400000)
+        : 1;
+      const dfPerDay = okDeploys.length / spanDays;
+
+      // 2. Lead Time for Changes (median commit -> deploy)
+      const leadTimes = okDeploys.map(r => {
+        const startStr = (r.head_commit && r.head_commit.timestamp) || r.run_started_at || r.created_at;
+        const diff = new Date(r.updated_at).getTime() - new Date(startStr).getTime();
+        return (!isNaN(diff) && diff > 0) ? diff : null;
+      }).filter(x => x !== null).sort((a, b) => a - b);
+      const medianLtMs = leadTimes.length ? leadTimes[Math.floor(leadTimes.length / 2)] : null;
+
+      // 3. Change Failure Rate
+      const cfr = completed ? (failDeploys.length / completed) * 100 : 0;
+
+      // 4. MTTR
+      const mttrMs = computeMTTRMs(source);
+
+      return { dfPerDay, okCount: okDeploys.length, failCount: failDeploys.length, completed, medianLtMs, cfr, mttrMs };
+    }
+
+    function setTier(elId, tier) {
+      const el = document.getElementById(elId);
+      el.textContent = tier.toUpperCase();
+      el.className = `tier-badge tier-${tier.toLowerCase()}`;
     }
 
     function makeChart(id, config) {
@@ -899,7 +861,6 @@
       const daysVal = document.getElementById('time-range').value;
       const wfVal = document.getElementById('global-workflow').value;
       const cutoff = daysVal === 'all' ? 0 : Date.now() - parseInt(daysVal, 10) * 86400000;
-
       return allRuns.filter(r => {
         if (cutoff && new Date(r.created_at).getTime() < cutoff) return false;
         if (wfVal !== 'all' && r.name !== wfVal) return false;
@@ -909,140 +870,257 @@
 
     function renderOverview() {
       const runs = scopedRuns;
-      const passed = runs.filter(r => r.conclusion === 'success').length;
-      const failed = runs.filter(r => r.conclusion === 'failure').length;
-      const other = runs.length - passed - failed;
-      const completed = passed + failed;
-      const rate = completed ? ((passed / completed) * 100).toFixed(1) + '%' : 'N/A';
+      const dora = computeDora(runs);
 
+      // DORA 1: Deployment Frequency
+      document.getElementById('dora-df').textContent = `${dora.dfPerDay.toFixed(2)} / day`;
+      document.getElementById('dora-df-sub').textContent = `${dora.okCount} successful deploys`;
+      setTier('dora-df-tier', dora.dfPerDay >= 1 ? 'elite' : dora.dfPerDay >= 0.14 ? 'high' : dora.dfPerDay >= 0.03 ? 'medium' : 'low');
+
+      // DORA 2: Lead Time for Changes
+      document.getElementById('dora-lt').textContent = formatMsHuman(dora.medianLtMs);
+      const ltHours = (dora.medianLtMs || 0) / 3600000;
+      setTier('dora-lt-tier', ltHours < 24 ? 'elite' : ltHours < 168 ? 'high' : ltHours < 720 ? 'medium' : 'low');
+
+      // DORA 3: Change Failure Rate
+      document.getElementById('dora-cfr').textContent = dora.completed ? `${dora.cfr.toFixed(1)}%` : 'N/A';
+      document.getElementById('dora-cfr-sub').textContent = `${dora.failCount} of ${dora.completed} failed`;
+      setTier('dora-cfr-tier', dora.cfr <= 15 ? 'elite' : dora.cfr <= 30 ? 'high' : dora.cfr <= 45 ? 'medium' : 'low');
+
+      // DORA 4: MTTR
+      document.getElementById('dora-mttr').textContent = dora.mttrMs ? formatMsHuman(dora.mttrMs) : '0m';
+      const mttrHrs = dora.mttrMs / 3600000;
+      setTier('dora-mttr-tier', mttrHrs < 1 ? 'elite' : mttrHrs < 24 ? 'high' : mttrHrs < 168 ? 'medium' : 'low');
+
+      // Operational CI + CD Summary
+      const ci = runs.filter(r => r.name === 'Continuous Integration');
+      const cd = runs.filter(r => r.name === 'Continuous Deployment');
+      const ciOk = ci.filter(r => r.conclusion === 'success').length;
+      const ciFail = ci.filter(r => r.conclusion === 'failure').length;
+      const cdOk = cd.filter(r => r.conclusion === 'success').length;
+      const cdFail = cd.filter(r => r.conclusion === 'failure').length;
+
+      const durs = runs.map(getDurationSec).filter(s => s !== null);
+      const avgSec = durs.length ? Math.round(durs.reduce((a, b) => a + b, 0) / durs.length) : null;
       const branches = new Set(runs.map(r => r.head_branch).filter(Boolean)).size;
-      const durations = runs.map(getDurationSec).filter(s => s !== null);
-      const avgSec = durations.length ? Math.round(durations.reduce((a, b) => a + b, 0) / durations.length) : null;
 
-      const cdRuns = runs.filter(r => r.name === 'Continuous Deployment');
-      const cdOk = cdRuns.filter(r => r.conclusion === 'success').length;
+      document.getElementById('ov-total').textContent = runs.length;
+      document.getElementById('ov-total-sub').textContent = `${ci.length} CI / ${cd.length} CD`;
+      document.getElementById('ov-ci-rate').textContent = (ciOk + ciFail) ? `${((ciOk / (ciOk + ciFail)) * 100).toFixed(1)}%` : 'N/A';
+      document.getElementById('ov-ci-sub').textContent = `${ciOk} passed / ${ciFail} failed`;
+      document.getElementById('ov-cd-rate').textContent = (cdOk + cdFail) ? `${((cdOk / (cdOk + cdFail)) * 100).toFixed(1)}%` : 'N/A';
+      document.getElementById('ov-cd-sub').textContent = `${cdOk} passed / ${cdFail} failed`;
+      document.getElementById('ov-dur').textContent = formatSec(avgSec);
+      document.getElementById('ov-branches').textContent = `${branches} active branches`;
 
-      document.getElementById('kpi-total').textContent = runs.length;
-      document.getElementById('kpi-branches').textContent = branches;
-      document.getElementById('kpi-rate').textContent = rate;
-      document.getElementById('kpi-rate-sub').textContent = `${passed} passed / ${failed} failed`;
-      document.getElementById('kpi-dur').textContent = formatSec(avgSec);
-      document.getElementById('kpi-cd').textContent = cdRuns.length;
-      document.getElementById('kpi-cd-sub').textContent = `${cdOk} succeeded`;
-      document.getElementById('kpi-mttr').textContent = computeMTTR(runs);
-      document.getElementById('doughnut-total').textContent = runs.length;
-
-      // Daily grouping
+      // Daily CI vs CD Volume
       const byDay = {};
       runs.forEach(r => {
         const d = (r.created_at || '').slice(0, 10);
         if (!d) return;
-        if (!byDay[d]) byDay[d] = { passed: 0, failed: 0, durs: [], actors: new Set() };
-        if (r.conclusion === 'success') byDay[d].passed++;
-        else if (r.conclusion === 'failure') byDay[d].failed++;
-        const dur = getDurationSec(r);
-        if (dur !== null) byDay[d].durs.push(dur);
-        if (r.actor && r.actor.login) byDay[d].actors.add(r.actor.login);
+        if (!byDay[d]) byDay[d] = { ci: 0, cd: 0, ok: 0, done: 0 };
+        if (r.name === 'Continuous Integration') byDay[d].ci++;
+        else byDay[d].cd++;
+        if (r.conclusion === 'success') { byDay[d].ok++; byDay[d].done++; }
+        else if (r.conclusion === 'failure') { byDay[d].done++; }
       });
       const days = Object.keys(byDay).sort().slice(-20);
 
-      // 1. Stepped Trend Chart
-      makeChart('overviewTrendChart', {
-        type: 'line',
+      makeChart('ovVolumeChart', {
+        type: 'bar',
         data: {
           labels: days.map(d => d.slice(5)),
           datasets: [
-            { label: 'passed', data: days.map(d => byDay[d].passed), borderColor: '#3fb950', stepped: true, tension: 0, pointRadius: 2 },
-            { label: 'failed', data: days.map(d => byDay[d].failed), borderColor: '#e05347', stepped: true, tension: 0, pointRadius: 2 }
+            { label: 'Continuous Integration', data: days.map(d => byDay[d].ci), backgroundColor: '#5794f2', borderRadius: 2 },
+            { label: 'Continuous Deployment', data: days.map(d => byDay[d].cd), backgroundColor: '#73bf69', borderRadius: 2 }
           ]
         },
         options: {
           responsive: true, maintainAspectRatio: false,
-          scales: { y: { beginAtZero: true, ticks: { precision: 0 } } },
-          plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8 } } }
+          scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true, ticks: { precision: 0 } } },
+          plugins: { legend: { position: 'bottom' } }
         }
       });
 
-      // 2. Outcome Doughnut
-      makeChart('overviewOutcomeChart', {
-        type: 'doughnut',
+      makeChart('ovSuccessChart', {
+        type: 'line',
         data: {
-          labels: ['passed', 'failed', 'other'],
+          labels: days.map(d => d.slice(5)),
           datasets: [{
-            data: [passed, failed, other],
-            backgroundColor: ['#3fb950', '#9f2c27', '#a87424'],
-            borderColor: '#14161b',
-            borderWidth: 2
+            label: 'Success Rate (%)',
+            data: days.map(d => byDay[d].done ? Math.round((byDay[d].ok / byDay[d].done) * 100) : null),
+            borderColor: '#73bf69',
+            backgroundColor: 'rgba(115, 191, 105, 0.12)',
+            fill: true,
+            tension: 0.2,
+            pointRadius: 3
           }]
         },
         options: {
-          responsive: true, maintainAspectRatio: false, cutout: '66%',
-          plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8 } } }
+          responsive: true, maintainAspectRatio: false,
+          scales: { y: { beginAtZero: true, max: 100 } },
+          plugins: { legend: { display: false } }
         }
       });
 
-      // 3. Min / Max / Avg Duration
-      makeChart('overviewDurChart', {
-        type: 'line',
+      document.getElementById('ov-recent-tbody').innerHTML = runs.slice(0, 6).map(r => {
+        const st = (r.conclusion || r.status || 'unknown').toLowerCase();
+        const cls = st === 'success' ? 'success' : st === 'failure' ? 'failure' : 'other';
+        const title = r.display_title || (r.head_commit && r.head_commit.message) || '';
+        return `<tr>
+          <td><a class="run-link" href="run.html?id=${r.id}">#${r.run_number}</a></td>
+          <td><a href="run.html?id=${r.id}" style="color:inherit;text-decoration:none;"><span class="wf-name">${escapeHtml(r.name)}</span><span class="commit-title">${escapeHtml(title)}</span></a></td>
+          <td><code>${escapeHtml(r.head_branch)}</code></td>
+          <td>${formatSec(getDurationSec(r))}</td>
+          <td><span class="badge ${cls}">${escapeHtml(st.toUpperCase())}</span></td>
+          <td>${new Date(r.created_at).toLocaleString()}</td>
+        </tr>`;
+      }).join('') || '<tr><td colspan="6" class="empty">No runs in selected range.</td></tr>';
+    }
+
+    function renderCITab() {
+      const ciRuns = scopedRuns.filter(r => r.name === 'Continuous Integration');
+      const ok = ciRuns.filter(r => r.conclusion === 'success').length;
+      const fail = ciRuns.filter(r => r.conclusion === 'failure').length;
+      const durs = ciRuns.map(getDurationSec).filter(s => s !== null).sort((a, b) => a - b);
+      const avg = durs.length ? Math.round(durs.reduce((a, b) => a + b, 0) / durs.length) : null;
+      const p95 = durs.length ? durs[Math.floor(durs.length * 0.95)] : null;
+
+      document.getElementById('ci-total').textContent = ciRuns.length;
+      document.getElementById('ci-rate').textContent = (ok + fail) ? `${((ok / (ok + fail)) * 100).toFixed(1)}%` : 'N/A';
+      document.getElementById('ci-pf').textContent = `${ok} passed / ${fail} failed`;
+      document.getElementById('ci-avg').textContent = formatSec(avg);
+      document.getElementById('ci-p95').textContent = `p95: ${formatSec(p95)}`;
+      document.getElementById('ci-mttr').textContent = formatMsHuman(computeMTTRMs(ciRuns));
+
+      const byDay = {};
+      ciRuns.forEach(r => {
+        const d = (r.created_at || '').slice(0, 10);
+        if (!d) return;
+        if (!byDay[d]) byDay[d] = { ok: 0, fail: 0 };
+        if (r.conclusion === 'success') byDay[d].ok++;
+        else if (r.conclusion === 'failure') byDay[d].fail++;
+      });
+      const days = Object.keys(byDay).sort().slice(-20);
+
+      makeChart('ciTrendChart', {
+        type: 'bar',
         data: {
           labels: days.map(d => d.slice(5)),
           datasets: [
-            { label: 'min (s)', data: days.map(d => byDay[d].durs.length ? Math.min(...byDay[d].durs) : null), borderColor: '#60a5fa', tension: 0.25, pointRadius: 2 },
-            { label: 'max (s)', data: days.map(d => byDay[d].durs.length ? Math.max(...byDay[d].durs) : null), borderColor: '#d946ef', tension: 0.25, pointRadius: 2 },
-            { label: 'avg (s)', data: days.map(d => byDay[d].durs.length ? Math.round(byDay[d].durs.reduce((a, b) => a + b, 0) / byDay[d].durs.length) : null), borderColor: '#eab308', tension: 0.25, pointRadius: 2 }
+            { label: 'Passed', data: days.map(d => byDay[d].ok), backgroundColor: '#73bf69', borderRadius: 2 },
+            { label: 'Failed', data: days.map(d => byDay[d].fail), backgroundColor: '#f2495c', borderRadius: 2 }
           ]
         },
-        options: {
-          responsive: true, maintainAspectRatio: false,
-          scales: { y: { beginAtZero: true } },
-          plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8 } } }
-        }
+        options: { responsive: true, maintainAspectRatio: false, scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true, ticks: { precision: 0 } } } }
       });
 
-      // 4. Contributors Stepped Chart
-      makeChart('overviewContribChart', {
+      const recent = ciRuns.filter(r => getDurationSec(r) !== null).slice(0, 30).reverse();
+      makeChart('ciDurChart', {
         type: 'line',
         data: {
-          labels: days.map(d => d.slice(5)),
+          labels: recent.map(r => `#${r.run_number}`),
           datasets: [{
-            label: 'active actors',
-            data: days.map(d => byDay[d].actors.size),
-            borderColor: '#eab308',
-            stepped: true,
-            pointRadius: 2
+            label: 'Duration (s)',
+            data: recent.map(getDurationSec),
+            borderColor: '#5794f2',
+            backgroundColor: 'rgba(87,148,242,0.12)',
+            fill: true,
+            tension: 0.2,
+            pointBackgroundColor: recent.map(r => r.conclusion === 'success' ? '#73bf69' : '#f2495c')
           }]
         },
-        options: {
-          responsive: true, maintainAspectRatio: false,
-          scales: { y: { beginAtZero: true, ticks: { precision: 0 } } },
-          plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8 } } }
-        }
+        options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } }, plugins: { legend: { display: false } } }
       });
 
-      // Latest 6 runs preview
-      const preview = runs.slice(0, 6);
-      document.getElementById('overview-recent-runs').innerHTML = preview.length
-        ? preview.map(r => {
-            const st = (r.conclusion || r.status || 'unknown').toLowerCase();
-            const cls = st === 'success' ? 'success' : st === 'failure' ? 'failure' : 'other';
-            const title = r.display_title || (r.head_commit && r.head_commit.message) || '';
-            return `<tr>
-              <td><a class="run-link" href="run.html?id=${r.id}">#${r.run_number}</a></td>
-              <td><a href="run.html?id=${r.id}" style="color:inherit;text-decoration:none;"><span class="wf-name">${escapeHtml(r.name)}</span><span class="commit-title">${escapeHtml(title)}</span></a></td>
-              <td><code>${escapeHtml(r.head_branch)}</code></td>
-              <td>${formatSec(getDurationSec(r))}</td>
-              <td><span class="badge ${cls}">${escapeHtml(st.toUpperCase())}</span></td>
-              <td>${new Date(r.created_at).toLocaleString()}</td>
-            </tr>`;
-          }).join('')
-        : '<tr><td colspan="6" class="empty">No runs in selected range.</td></tr>';
+      document.getElementById('ci-tbody').innerHTML = ciRuns.slice(0, 20).map(r => {
+        const st = (r.conclusion || r.status || 'unknown').toLowerCase();
+        const cls = st === 'success' ? 'success' : st === 'failure' ? 'failure' : 'other';
+        const title = r.display_title || (r.head_commit && r.head_commit.message) || '';
+        return `<tr>
+          <td><a class="run-link" href="run.html?id=${r.id}">#${r.run_number}</a></td>
+          <td><a href="run.html?id=${r.id}" style="color:inherit;text-decoration:none;"><span class="commit-title">${escapeHtml(title)}</span></a></td>
+          <td><code>${escapeHtml(r.head_branch)}</code></td>
+          <td>${escapeHtml(r.event)}</td>
+          <td>${escapeHtml((r.actor && r.actor.login) || '-')}</td>
+          <td>${formatSec(getDurationSec(r))}</td>
+          <td><span class="badge ${cls}">${escapeHtml(st.toUpperCase())}</span></td>
+          <td>${new Date(r.created_at).toLocaleString()}</td>
+        </tr>`;
+      }).join('') || '<tr><td colspan="8" class="empty">No CI runs in selected range.</td></tr>';
+    }
+
+    function renderCDTab() {
+      const cdRuns = scopedRuns.filter(r => r.name === 'Continuous Deployment');
+      const dora = computeDora(cdRuns);
+
+      document.getElementById('cd-total').textContent = cdRuns.length;
+      document.getElementById('cd-ok').textContent = `${dora.okCount} succeeded`;
+      document.getElementById('cd-freq').textContent = `${dora.dfPerDay.toFixed(2)} / day`;
+      document.getElementById('cd-lt').textContent = formatMsHuman(dora.medianLtMs);
+      document.getElementById('cd-cfr').textContent = dora.completed ? `${dora.cfr.toFixed(1)}%` : 'N/A';
+      document.getElementById('cd-mttr').textContent = `MTTR: ${dora.mttrMs ? formatMsHuman(dora.mttrMs) : '0m'}`;
+
+      const byDay = {};
+      cdRuns.forEach(r => {
+        const d = (r.created_at || '').slice(0, 10);
+        if (!d) return;
+        if (!byDay[d]) byDay[d] = { ok: 0, fail: 0 };
+        if (r.conclusion === 'success') byDay[d].ok++;
+        else if (r.conclusion === 'failure') byDay[d].fail++;
+      });
+      const days = Object.keys(byDay).sort().slice(-20);
+
+      makeChart('cdTrendChart', {
+        type: 'bar',
+        data: {
+          labels: days.map(d => d.slice(5)),
+          datasets: [
+            { label: 'Succeeded', data: days.map(d => byDay[d].ok), backgroundColor: '#73bf69', borderRadius: 2 },
+            { label: 'Failed', data: days.map(d => byDay[d].fail), backgroundColor: '#f2495c', borderRadius: 2 }
+          ]
+        },
+        options: { responsive: true, maintainAspectRatio: false, scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true, ticks: { precision: 0 } } } }
+      });
+
+      const recent = cdRuns.filter(r => getDurationSec(r) !== null).slice(0, 30).reverse();
+      makeChart('cdDurChart', {
+        type: 'line',
+        data: {
+          labels: recent.map(r => `#${r.run_number}`),
+          datasets: [{
+            label: 'Duration (s)',
+            data: recent.map(getDurationSec),
+            borderColor: '#73bf69',
+            backgroundColor: 'rgba(115,191,105,0.12)',
+            fill: true,
+            tension: 0.2,
+            pointBackgroundColor: recent.map(r => r.conclusion === 'success' ? '#73bf69' : '#f2495c')
+          }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } }, plugins: { legend: { display: false } } }
+      });
+
+      document.getElementById('cd-tbody').innerHTML = cdRuns.slice(0, 20).map(r => {
+        const st = (r.conclusion || r.status || 'unknown').toLowerCase();
+        const cls = st === 'success' ? 'success' : st === 'failure' ? 'failure' : 'other';
+        const title = r.display_title || (r.head_commit && r.head_commit.message) || '';
+        return `<tr>
+          <td><a class="run-link" href="run.html?id=${r.id}">#${r.run_number}</a></td>
+          <td><a href="run.html?id=${r.id}" style="color:inherit;text-decoration:none;"><span class="commit-title">${escapeHtml(title)}</span></a></td>
+          <td><code>${escapeHtml(r.head_branch)}</code></td>
+          <td>${escapeHtml((r.actor && r.actor.login) || '-')}</td>
+          <td>${formatSec(getDurationSec(r))}</td>
+          <td><span class="badge ${cls}">${escapeHtml(st.toUpperCase())}</span></td>
+          <td>${new Date(r.created_at).toLocaleString()}</td>
+        </tr>`;
+      }).join('') || '<tr><td colspan="7" class="empty">No deployments in selected range.</td></tr>';
     }
 
     function applyTableFilters(resetPage = true) {
       const q = document.getElementById('search-input').value.trim().toLowerCase();
       const br = document.getElementById('branch-filter').value;
       const st = document.getElementById('status-filter').value;
-
       tableRuns = scopedRuns.filter(r => {
         if (br !== 'all' && r.head_branch !== br) return false;
         const state = (r.conclusion || r.status || '').toLowerCase();
@@ -1067,19 +1145,17 @@
       const end = Math.min(start + pageSize, total);
       const items = tableRuns.slice(start, end);
 
-      const tbody = document.getElementById('runs-tbody');
-      tbody.innerHTML = items.length
+      document.getElementById('runs-tbody').innerHTML = items.length
         ? items.map(r => {
             const st = (r.conclusion || r.status || 'unknown').toLowerCase();
             const cls = st === 'success' ? 'success' : st === 'failure' ? 'failure' : 'other';
             const title = r.display_title || (r.head_commit && r.head_commit.message) || '';
-            const actor = (r.actor && r.actor.login) || '-';
             return `<tr>
               <td><a class="run-link" href="run.html?id=${r.id}">#${r.run_number}</a></td>
               <td><a href="run.html?id=${r.id}" style="color:inherit;text-decoration:none;"><span class="wf-name">${escapeHtml(r.name)}</span><span class="commit-title" title="${escapeHtml(title)}">${escapeHtml(title)}</span></a></td>
               <td><code>${escapeHtml(r.head_branch)}</code></td>
               <td>${escapeHtml(r.event)}</td>
-              <td>${escapeHtml(actor)}</td>
+              <td>${escapeHtml((r.actor && r.actor.login) || '-')}</td>
               <td>${formatSec(getDurationSec(r))}</td>
               <td><span class="badge ${cls}">${escapeHtml(st.toUpperCase())}</span></td>
               <td>${new Date(r.created_at).toLocaleString()}</td>
@@ -1107,101 +1183,44 @@
       });
     }
 
-    function renderDeployments() {
-      const cdRuns = scopedRuns.filter(r => r.name === 'Continuous Deployment');
-      const byDay = {};
-      cdRuns.forEach(r => {
-        const d = (r.created_at || '').slice(0, 10);
-        if (!d) return;
-        if (!byDay[d]) byDay[d] = { ok: 0, fail: 0 };
-        if (r.conclusion === 'success') byDay[d].ok++;
-        else if (r.conclusion === 'failure') byDay[d].fail++;
-      });
-      const days = Object.keys(byDay).sort().slice(-20);
-
-      makeChart('cdTrendChart', {
-        type: 'bar',
-        data: {
-          labels: days.map(d => d.slice(5)),
-          datasets: [
-            { label: 'Succeeded', data: days.map(d => byDay[d].ok), backgroundColor: '#3fb950', borderRadius: 3 },
-            { label: 'Failed', data: days.map(d => byDay[d].fail), backgroundColor: '#e05347', borderRadius: 3 }
-          ]
-        },
-        options: { responsive: true, maintainAspectRatio: false, scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true, ticks: { precision: 0 } } } }
-      });
-
-      const recentCd = cdRuns.filter(r => getDurationSec(r) !== null).slice(0, 25).reverse();
-      makeChart('cdDurChart', {
-        type: 'line',
-        data: {
-          labels: recentCd.map(r => `#${r.run_number}`),
-          datasets: [{
-            label: 'Duration (s)',
-            data: recentCd.map(getDurationSec),
-            borderColor: '#3b82f6',
-            backgroundColor: 'rgba(59,130,246,0.15)',
-            fill: true,
-            tension: 0.25,
-            pointBackgroundColor: recentCd.map(r => r.conclusion === 'success' ? '#3fb950' : '#e05347')
-          }]
-        },
-        options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } }, plugins: { legend: { display: false } } }
-      });
-
-      document.getElementById('cd-tbody').innerHTML = cdRuns.slice(0, 20).map(r => {
-        const st = (r.conclusion || r.status || 'unknown').toLowerCase();
-        const cls = st === 'success' ? 'success' : st === 'failure' ? 'failure' : 'other';
-        const title = r.display_title || (r.head_commit && r.head_commit.message) || '';
-        return `<tr>
-          <td><a class="run-link" href="run.html?id=${r.id}">#${r.run_number}</a></td>
-          <td><a href="run.html?id=${r.id}" style="color:inherit;text-decoration:none;"><span class="commit-title">${escapeHtml(title)}</span></a></td>
-          <td><code>${escapeHtml(r.head_branch)}</code></td>
-          <td>${escapeHtml((r.actor && r.actor.login) || '-')}</td>
-          <td>${formatSec(getDurationSec(r))}</td>
-          <td><span class="badge ${cls}">${escapeHtml(st.toUpperCase())}</span></td>
-          <td>${new Date(r.created_at).toLocaleString()}</td>
-        </tr>`;
-      }).join('') || '<tr><td colspan="7" class="empty">No deployments in selected range.</td></tr>';
-    }
-
-    function renderFailures() {
+    function renderFailuresTab() {
       const failed = scopedRuns.filter(r => r.conclusion === 'failure');
       const ciFail = failed.filter(r => r.name === 'Continuous Integration').length;
       const cdFail = failed.filter(r => r.name === 'Continuous Deployment').length;
 
       makeChart('failByWfChart', {
         type: 'bar',
-        data: {
-          labels: ['Continuous Integration', 'Continuous Deployment'],
-          datasets: [{ label: 'Failed Runs', data: [ciFail, cdFail], backgroundColor: ['#e05347', '#a87424'], borderRadius: 4 }]
-        },
+        data: { labels: ['Continuous Integration', 'Continuous Deployment'], datasets: [{ label: 'Failed', data: [ciFail, cdFail], backgroundColor: ['#f2495c', '#ff9830'], borderRadius: 3 }] },
         options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }, plugins: { legend: { display: false } } }
       });
 
-      const byDay = {};
+      const brCounts = {}, actCounts = {}, trigCounts = {};
       scopedRuns.forEach(r => {
-        const d = (r.created_at || '').slice(0, 10);
-        if (!d || (r.conclusion !== 'success' && r.conclusion !== 'failure')) return;
-        if (!byDay[d]) byDay[d] = { total: 0, fail: 0 };
-        byDay[d].total++;
-        if (r.conclusion === 'failure') byDay[d].fail++;
+        const b = r.head_branch || 'unknown';
+        const a = (r.actor && r.actor.login) || 'unknown';
+        const t = r.event || 'unknown';
+        brCounts[b] = (brCounts[b] || 0) + 1;
+        actCounts[a] = (actCounts[a] || 0) + 1;
+        trigCounts[t] = (trigCounts[t] || 0) + 1;
       });
-      const days = Object.keys(byDay).sort().slice(-20);
-      makeChart('cfrTrendChart', {
-        type: 'line',
-        data: {
-          labels: days.map(d => d.slice(5)),
-          datasets: [{
-            label: 'Failure Rate (%)',
-            data: days.map(d => Math.round((byDay[d].fail / byDay[d].total) * 100)),
-            borderColor: '#e05347',
-            backgroundColor: 'rgba(224,83,71,0.14)',
-            fill: true,
-            tension: 0.25
-          }]
-        },
-        options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, max: 100 } }, plugins: { legend: { display: false } } }
+      const topBr = Object.entries(brCounts).sort((a, b) => b[1] - a[1]).slice(0, 7);
+      const topAct = Object.entries(actCounts).sort((a, b) => b[1] - a[1]).slice(0, 7);
+      const trigs = Object.entries(trigCounts).sort((a, b) => b[1] - a[1]);
+
+      makeChart('branchBarChart', {
+        type: 'bar',
+        data: { labels: topBr.map(x => x[0]), datasets: [{ label: 'Runs', data: topBr.map(x => x[1]), backgroundColor: '#5794f2', borderRadius: 3 }] },
+        options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, scales: { x: { beginAtZero: true, ticks: { precision: 0 } } }, plugins: { legend: { display: false } } }
+      });
+      makeChart('actorBarChart', {
+        type: 'bar',
+        data: { labels: topAct.map(x => x[0]), datasets: [{ label: 'Runs', data: topAct.map(x => x[1]), backgroundColor: '#b877d9', borderRadius: 3 }] },
+        options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, scales: { x: { beginAtZero: true, ticks: { precision: 0 } } }, plugins: { legend: { display: false } } }
+      });
+      makeChart('triggerChart', {
+        type: 'bar',
+        data: { labels: trigs.map(x => x[0]), datasets: [{ label: 'Runs', data: trigs.map(x => x[1]), backgroundColor: '#73bf69', borderRadius: 3 }] },
+        options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }, plugins: { legend: { display: false } } }
       });
 
       document.getElementById('failures-tbody').innerHTML = failed.slice(0, 25).map(r => {
@@ -1217,46 +1236,13 @@
       }).join('') || '<tr><td colspan="6" class="empty">Zero failures in selected range.</td></tr>';
     }
 
-    function renderBranchesAndActors() {
-      const brCounts = {}, actCounts = {}, trigCounts = {};
-      scopedRuns.forEach(r => {
-        const b = r.head_branch || 'unknown';
-        const a = (r.actor && r.actor.login) || 'unknown';
-        const t = r.event || 'unknown';
-        brCounts[b] = (brCounts[b] || 0) + 1;
-        actCounts[a] = (actCounts[a] || 0) + 1;
-        trigCounts[t] = (trigCounts[t] || 0) + 1;
-      });
-      const topBr = Object.entries(brCounts).sort((a, b) => b[1] - a[1]).slice(0, 8);
-      const topAct = Object.entries(actCounts).sort((a, b) => b[1] - a[1]).slice(0, 8);
-      const trigs = Object.entries(trigCounts).sort((a, b) => b[1] - a[1]);
-
-      makeChart('branchBarChart', {
-        type: 'bar',
-        data: { labels: topBr.map(x => x[0]), datasets: [{ label: 'Runs', data: topBr.map(x => x[1]), backgroundColor: '#3b82f6', borderRadius: 4 }] },
-        options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, scales: { x: { beginAtZero: true, ticks: { precision: 0 } } }, plugins: { legend: { display: false } } }
-      });
-
-      makeChart('actorBarChart', {
-        type: 'bar',
-        data: { labels: topAct.map(x => x[0]), datasets: [{ label: 'Runs', data: topAct.map(x => x[1]), backgroundColor: '#a87424', borderRadius: 4 }] },
-        options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, scales: { x: { beginAtZero: true, ticks: { precision: 0 } } }, plugins: { legend: { display: false } } }
-      });
-
-      makeChart('triggerChart', {
-        type: 'bar',
-        data: { labels: trigs.map(x => x[0]), datasets: [{ label: 'Runs', data: trigs.map(x => x[1]), backgroundColor: '#3fb950', borderRadius: 4 }] },
-        options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }, plugins: { legend: { display: false } } }
-      });
-    }
-
     function refreshActiveView() {
       scopedRuns = getScopedRuns();
       if (activeTab === 'overview') renderOverview();
+      else if (activeTab === 'ci') renderCITab();
+      else if (activeTab === 'cd') renderCDTab();
       else if (activeTab === 'runs') applyTableFilters(true);
-      else if (activeTab === 'deployments') renderDeployments();
-      else if (activeTab === 'failures') renderFailures();
-      else if (activeTab === 'branches') renderBranchesAndActors();
+      else if (activeTab === 'failures') renderFailuresTab();
     }
 
     function switchTab(tab) {
@@ -1265,9 +1251,6 @@
       document.querySelectorAll('.view-section').forEach(s => s.classList.toggle('active', s.id === `tab-${tab}`));
       refreshActiveView();
     }
-
-    let autoSyncEnabled = true;
-    let autoSyncTimer = null;
 
     function normalizeWorkflowName(name) {
       if (name === 'CI' || name === 'Continuous Integration') return 'Continuous Integration';
@@ -1281,8 +1264,7 @@
       brSelect.innerHTML = '<option value="all">All Branches</option>';
       [...new Set(allRuns.map(r => r.head_branch).filter(Boolean))].forEach(b => {
         const opt = document.createElement('option');
-        opt.value = b;
-        opt.textContent = b;
+        opt.value = b; opt.textContent = b;
         brSelect.appendChild(opt);
       });
       if ([...brSelect.options].some(o => o.value === current)) brSelect.value = current;
@@ -1293,32 +1275,23 @@
         const res = await fetch('https://api.github.com/repos/FourDirections-Capstone-Organization/STARS/actions/runs?per_page=30');
         if (!res.ok) return;
         const data = await res.json();
-        const incoming = (data.workflow_runs || [])
-          .map(r => {
-            const mapped = normalizeWorkflowName(r.name);
-            return mapped ? { ...r, name: mapped } : null;
-          })
-          .filter(Boolean);
-
+        const incoming = (data.workflow_runs || []).map(r => {
+          const mapped = normalizeWorkflowName(r.name);
+          return mapped ? { ...r, name: mapped } : null;
+        }).filter(Boolean);
         if (!incoming.length) return;
-
         const map = new Map(allRuns.map(r => [r.id, r]));
         incoming.forEach(r => map.set(r.id, r));
         allRuns = [...map.values()].sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
-
         document.getElementById('sync-status').textContent = `Live synced ${new Date().toLocaleTimeString()}`;
         updateBranchDropdown();
         refreshActiveView();
-      } catch (_) {
-        // Silent fallback to runs.json snapshot if rate-limited
-      }
+      } catch (_) {}
     }
 
     function startAutoSync() {
       if (autoSyncTimer) clearInterval(autoSyncTimer);
-      if (autoSyncEnabled) {
-        autoSyncTimer = setInterval(syncLiveFromGitHub, 60000);
-      }
+      if (autoSyncEnabled) autoSyncTimer = setInterval(syncLiveFromGitHub, 60000);
     }
 
     function loadData() {
@@ -1329,22 +1302,19 @@
           allRuns = data.workflow_runs || [];
           const synced = data.synced_at ? new Date(data.synced_at).toLocaleString() : 'Unknown';
           document.getElementById('sync-status').textContent = `Synced ${synced}`;
-
           updateBranchDropdown();
           refreshActiveView();
           syncLiveFromGitHub();
         })
-        .catch(() => {
-          document.getElementById('sync-status').textContent = 'Failed to load runs.json';
-        });
+        .catch(() => { document.getElementById('sync-status').textContent = 'Failed to load runs.json'; });
     }
 
     document.getElementById('autosync-btn').addEventListener('click', () => {
       autoSyncEnabled = !autoSyncEnabled;
       const btn = document.getElementById('autosync-btn');
       if (autoSyncEnabled) {
-        btn.style.borderColor = '#234e32';
-        btn.style.color = '#3fb950';
+        btn.style.borderColor = 'rgba(115,191,105,0.45)';
+        btn.style.color = '#73bf69';
         btn.innerHTML = '<span>&#9679;</span> Auto-Sync: ON';
         syncLiveFromGitHub();
       } else {
@@ -1355,9 +1325,7 @@
       startAutoSync();
     });
 
-    document.querySelectorAll('.nav-btn[data-tab]').forEach(btn => {
-      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
-    });
+    document.querySelectorAll('.nav-btn[data-tab]').forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
     document.getElementById('time-range').addEventListener('change', refreshActiveView);
     document.getElementById('global-workflow').addEventListener('change', refreshActiveView);
     document.getElementById('refresh-btn').addEventListener('click', loadData);
