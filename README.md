@@ -8,15 +8,16 @@ A publicly accessible CI/CD Pipeline Dashboard for the **STARS** capstone projec
 
 ## What It Tracks
 
-This dashboard aggregates the latest 50 workflow runs from the main `STARS` repository, including:
+This dashboard aggregates workflow runs from the main `STARS` repository (up to 1,000 recent runs across all pages), including:
 
 - **Continuous Integration (`CI`):** Automated builds and checks for the **.NET 9 Backend**, **React + Vite Frontend**, and **Docker Images** on pushes and pull requests.
 - **Continuous Deployment (`Build and deploy ASP.Net Core app to Azure Web App - STARS`):** Automated build, unit testing (`dotnet test`), artifact publishing, and deployment to Azure Web App.
 
 ### Dashboard Features
 
-- **Summary Metrics:** Total recent runs, passed/failed counts, overall success rate, and average run duration.
-- **Interactive Filters:** Filter pipeline history by workflow name and run status (`Success` / `Failure`).
+- **CI/CD & DORA-Style KPI Cards:** Total pipeline runs, success rate, change failure rate, Azure CD deployment count, average execution duration, and Mean Time to Recovery (MTTR).
+- **Interactive Charts:** Daily Passed vs. Failed runs trend, execution duration trend, workflow distribution, and top active branches.
+- **Search, Filters & Pagination:** Search by commit, run number, branch, or actor; filter by workflow, branch, and status; and browse all runs with configurable pagination (`15 / 25 / 50` per page).
 - **Direct Traceability:** Each run number links directly to the corresponding GitHub Actions execution log.
 
 ## How It Works

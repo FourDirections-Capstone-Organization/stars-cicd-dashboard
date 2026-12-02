@@ -26,18 +26,68 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Fetch GitHub Actions History
+      - name: Fetch All GitHub Actions History
         env:
           GH_TOKEN: ${{ secrets.STARS_ACTIONS_TOKEN || github.token }}
         run: |
           set -euo pipefail
-          mkdir -p _site
+          mkdir -p _site tmp_pages
           cp index.html _site/index.html
-          curl -fsSL \
-            -H "Authorization: Bearer $GH_TOKEN" \
-            -H "Accept: application/vnd.github+json" \
-            "https://api.github.com/repos/FourDirections-Capstone-Organization/STARS/actions/runs?per_page=50" \
-            | jq --arg now "$(date -u +"%Y-%m-%dT%H:%M:%SZ")" '. + {synced_at: $now}' > _site/runs.json
+
+          PAGE=1
+          MAX_PAGES=10
+          TOTAL_COUNT=0
+
+          while [ "$PAGE" -le "$MAX_PAGES" ]; do
+            RESP=$(curl -fsSL \
+              -H "Authorization: Bearer $GH_TOKEN" \
+              -H "Accept: application/vnd.github+json" \
+              "https://api.github.com/repos/FourDirections-Capstone-Organization/STARS/actions/runs?per_page=100&page=$PAGE")
+
+            if [ "$PAGE" -eq 1 ]; then
+              TOTAL_COUNT=$(echo "$RESP" | jq '.total_count // 0')
+            fi
+
+            COUNT=$(echo "$RESP" | jq '.workflow_runs | length')
+            if [ "$COUNT" -eq 0 ]; then
+              break
+            fi
+
+            echo "$RESP" | jq '[.workflow_runs[] | {
+              id,
+              run_number,
+              name,
+              display_title,
+              head_branch,
+              event,
+              status,
+              conclusion,
+              created_at,
+              run_started_at,
+              updated_at,
+              html_url,
+              actor: (if .actor then {login: .actor.login} else null end),
+              head_commit: (if .head_commit then {message: .head_commit.message} else null end)
+            }]' > "tmp_pages/page_${PAGE}.json"
+
+            if [ "$COUNT" -lt 100 ]; then
+              break
+            fi
+            PAGE=$((PAGE + 1))
+          done
+
+          if ls tmp_pages/page_*.json >/dev/null 2>&1; then
+            jq -s \
+              --arg now "$(date -u +"%Y-%m-%dT%H:%M:%SZ")" \
+              --argjson total "$TOTAL_COUNT" \
+              '{total_count: $total, synced_at: $now, workflow_runs: (add // [])}' \
+              tmp_pages/page_*.json > _site/runs.json
+          else
+            jq -n \
+              --arg now "$(date -u +"%Y-%m-%dT%H:%M:%SZ")" \
+              '{total_count: 0, synced_at: $now, workflow_runs: []}' > _site/runs.json
+          fi
+
           jq -e '.workflow_runs' _site/runs.json > /dev/null
 
       - name: Upload Pages artifact
