@@ -1016,9 +1016,13 @@
         ${minMaxHtml}
         <p style="margin-bottom:8px;"><strong>Source Scope:</strong> ${escapeHtml(info.scope)}</p>
         <table class="bench-table">
-          <thead><tr><th>DORA Tier</th><th>Benchmark</th><th style="text-align:right;">STARS</th></tr></thead>
+          <thead><tr><th>DORA Tier</th><th>Standard Benchmark</th><th style="text-align:right;">STARS</th></tr></thead>
           <tbody>${benchRows}</tbody>
         </table>
+        <p style="margin:10px 0 0 0;font-size:11.5px;color:var(--muted);">
+          <strong>Reference:</strong>
+          <a href="https://dora.dev/guides/dora-metrics-four-keys/" target="_blank" rel="noopener" style="color:var(--grafana-blue);text-decoration:none;">Google Cloud DORA — Accelerate State of DevOps Report (dora.dev) &rarr;</a>
+        </p>
       `;
       document.getElementById('dora-modal').classList.add('open');
     }
@@ -1083,10 +1087,10 @@
           scope: `${scopeLabel} (${dora.okCount} green runs)`,
           currentTier: dfTier,
           tiers: [
-            { tier: 'elite', threshold: '>= 1 deploy / day' },
-            { tier: 'high', threshold: '>= 1 deploy / week (0.14/day)' },
-            { tier: 'medium', threshold: '>= 1 deploy / month (0.03/day)' },
-            { tier: 'low', threshold: '< 1 deploy / month' }
+            { tier: 'elite', threshold: 'On-demand (>= 1 deploy / day)' },
+            { tier: 'high', threshold: 'Between once per day and once per week' },
+            { tier: 'medium', threshold: 'Between once per week and once per month' },
+            { tier: 'low', threshold: 'Less than once per month' }
           ]
         },
         lt: {
@@ -1097,15 +1101,15 @@
           scope: `${scopeLabel} (${dora.leadTimesCount} deploys measured)`,
           currentTier: ltTier,
           tiers: [
-            { tier: 'elite', threshold: '< 1 day' },
-            { tier: 'high', threshold: '1 day – 1 week' },
-            { tier: 'medium', threshold: '1 week – 1 month' },
-            { tier: 'low', threshold: '>= 1 month' }
+            { tier: 'elite', threshold: 'Less than one day (< 1 day)' },
+            { tier: 'high', threshold: 'Between one day and one week' },
+            { tier: 'medium', threshold: 'Between one week and one month' },
+            { tier: 'low', threshold: 'More than one month (> 1 month)' }
           ]
         },
         cfr: {
           title: 'Change Failure Rate — Calculation Breakdown',
-          desc: 'Measures the percentage of deployments that result in a failure.',
+          desc: 'Measures the percentage of deployments that result in a failure requiring remediation.',
           formula: `${dora.failCount} failed ÷ ${dora.completed} completed deploys × 100 = ${dora.completed ? dora.cfr.toFixed(1) : '0.0'}%`,
           scope: `${scopeLabel} (${dora.okCount} succeeded, ${dora.failCount} failed)`,
           currentTier: cfrTier,
@@ -1117,16 +1121,16 @@
           ]
         },
         mttr: {
-          title: 'Mean Time to Recovery — Calculation Breakdown',
+          title: 'Mean Time to Recovery (Failed Deployment Recovery Time)',
           desc: 'Measures the average time required to restore service after a failed deployment.',
           formula: dora.mttrMs ? `Average(failure → next green deploy) = ${formatMsHuman(dora.mttrMs)}` : '0 failed deployments requiring recovery in selected range (0m)',
           scope: `${scopeLabel}`,
           currentTier: mttrTier,
           tiers: [
-            { tier: 'elite', threshold: '< 1 hour' },
-            { tier: 'high', threshold: '< 1 day' },
-            { tier: 'medium', threshold: '< 1 week' },
-            { tier: 'low', threshold: '>= 1 week' }
+            { tier: 'elite', threshold: 'Less than one hour (< 1 hour)' },
+            { tier: 'high', threshold: 'Less than one day (< 1 day)' },
+            { tier: 'medium', threshold: 'Between one day and one week' },
+            { tier: 'low', threshold: 'More than one week (> 1 week)' }
           ]
         }
       };
