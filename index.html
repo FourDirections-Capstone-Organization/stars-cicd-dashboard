@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>STARS — CI/CD Pipeline Dashboard</title>
+  <style>
+    :root {
+      --bg: #0d1117;
+      --surface: #161b22;
+      --surface-alt: #1c2128;
+      --border: #30363d;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --green: #3fb950;
+      --green-bg: rgba(63, 185, 80, 0.15);
+      --red: #f85149;
+      --red-bg: rgba(248, 81, 73, 0.15);
+      --yellow: #d29922;
+      --yellow-bg: rgba(210, 153, 34, 0.15);
+      --blue: #58a6ff;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 32px 20px;
+      line-height: 1.5;
+    }
+    .container { max-width: 1100px; margin: 0 auto; }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+      margin-bottom: 24px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    h1 { margin: 0 0 4px 0; font-size: 24px; font-weight: 700; }
+    .subtitle { color: var(--muted); font-size: 14px; }
+    .subtitle a { color: var(--blue); text-decoration: none; }
+    .subtitle a:hover { text-decoration: underline; }
+    .header-actions a {
+      display: inline-block;
+      padding: 7px 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--text);
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 500;
+    }
+    .header-actions a:hover { border-color: var(--muted); }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .stat {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px;
+    }
+    .stat-label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .stat-value { font-size: 26px; font-weight: 700; margin-top: 6px; }
+    .filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 16px;
+      align-items: center;
+    }
+    select {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 7px 12px;
+      font-size: 13px;
+    }
+    .table-wrap {
+      overflow-x: auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+    table { width: 100%; border-collapse: collapse; min-width: 720px; }
+    th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid #21262d; font-size: 13.5px; vertical-align: middle; }
+    th { background: var(--surface-alt); color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: 0.03em; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: rgba(255, 255, 255, 0.02); }
+    .run-link { color: var(--blue); text-decoration: none; font-weight: 600; }
+    .run-link:hover { text-decoration: underline; }
+    .wf-name { font-weight: 600; display: block; }
+    .commit-title { color: var(--muted); font-size: 12px; display: block; max-width: 340px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    code { background: #21262d; padding: 2px 6px; border-radius: 4px; font-size: 12px; }
+    .badge { padding: 3px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 600; display: inline-block; }
+    .success { background: var(--green-bg); color: var(--green); }
+    .failure { background: var(--red-bg); color: var(--red); }
+    .other { background: var(--yellow-bg); color: var(--yellow); }
+    .empty { text-align: center; padding: 32px; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>STARS — CI/CD Pipeline Dashboard</h1>
+        <div class="subtitle" id="updated">
+          Source: <a href="https://github.com/FourDirections-Capstone-Organization/STARS" target="_blank" rel="noopener">FourDirections-Capstone-Organization/STARS</a> &bull; Loading pipeline history...
+        </div>
+      </div>
+      <div class="header-actions">
+        <a href="https://github.com/FourDirections-Capstone-Organization/STARS/actions" target="_blank" rel="noopener">View on GitHub Actions &rarr;</a>
+      </div>
+    </header>
+
+    <div class="stats">
+      <div class="stat"><div class="stat-label">Recent Runs</div><div class="stat-value" id="total">-</div></div>
+      <div class="stat"><div class="stat-label">Passed</div><div class="stat-value" style="color:var(--green)" id="passed">-</div></div>
+      <div class="stat"><div class="stat-label">Failed</div><div class="stat-value" style="color:var(--red)" id="failed">-</div></div>
+      <div class="stat"><div class="stat-label">Success Rate</div><div class="stat-value" id="rate">-</div></div>
+      <div class="stat"><div class="stat-label">Avg Duration</div><div class="stat-value" id="avg-duration">-</div></div>
+    </div>
+
+    <div class="filters">
+      <select id="workflow-filter" aria-label="Filter by workflow">
+        <option value="all">All Workflows</option>
+      </select>
+      <select id="status-filter" aria-label="Filter by status">
+        <option value="all">All Statuses</option>
+        <option value="success">Passed (Success)</option>
+        <option value="failure">Failed</option>
+      </select>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Run</th>
+            <th>Workflow / Commit</th>
+            <th>Branch</th>
+            <th>Trigger</th>
+            <th>Duration</th>
+            <th>Status</th>
+            <th>Timestamp</th>
+          </tr>
+        </thead>
+        <tbody id="runs">
+          <tr><td colspan="7" class="empty">Loading workflow runs...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    let allRuns = [];
+
+    function formatDuration(startStr, endStr) {
+      if (!startStr || !endStr) return '-';
+      const ms = new Date(endStr) - new Date(startStr);
+      if (isNaN(ms) || ms < 0) return '-';
+      const totalSec = Math.round(ms / 1000);
+      const mins = Math.floor(totalSec / 60);
+      const secs = totalSec % 60;
+      return mins > 0 ? `${mins}m ${secs}s` : `${secs}s`;
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function renderRuns() {
+      const wfFilter = document.getElementById('workflow-filter').value;
+      const statusFilter = document.getElementById('status-filter').value;
+
+      const filtered = allRuns.filter(r => {
+        if (wfFilter !== 'all' && r.name !== wfFilter) return false;
+        const state = r.conclusion || r.status;
+        if (statusFilter !== 'all' && state !== statusFilter) return false;
+        return true;
+      });
+
+      const passed = filtered.filter(r => r.conclusion === 'success').length;
+      const failed = filtered.filter(r => r.conclusion === 'failure').length;
+      const completed = passed + failed;
+
+      const durations = filtered
+        .filter(r => r.conclusion && (r.run_started_at || r.created_at) && r.updated_at)
+        .map(r => new Date(r.updated_at) - new Date(r.run_started_at || r.created_at))
+        .filter(ms => !isNaN(ms) && ms >= 0);
+
+      const avgMs = durations.length ? durations.reduce((a, b) => a + b, 0) / durations.length : 0;
+      const avgSec = Math.round(avgMs / 1000);
+      const avgText = durations.length
+        ? (avgSec >= 60 ? `${Math.floor(avgSec / 60)}m ${avgSec % 60}s` : `${avgSec}s`)
+        : '-';
+
+      document.getElementById('total').textContent = filtered.length;
+      document.getElementById('passed').textContent = passed;
+      document.getElementById('failed').textContent = failed;
+      document.getElementById('rate').textContent = completed ? `${Math.round((passed / completed) * 100)}%` : 'N/A';
+      document.getElementById('avg-duration').textContent = avgText;
+
+      const tbody = document.getElementById('runs');
+      if (!filtered.length) {
+        tbody.innerHTML = '<tr><td colspan="7" class="empty">No matching workflow runs found.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(r => {
+        const state = (r.conclusion || r.status || 'unknown').toLowerCase();
+        const cls = state === 'success' ? 'success' : state === 'failure' ? 'failure' : 'other';
+        const title = r.display_title || (r.head_commit && r.head_commit.message) || '';
+        const dur = formatDuration(r.run_started_at || r.created_at, r.updated_at);
+        return `
+          <tr>
+            <td><a class="run-link" href="${escapeHtml(r.html_url)}" target="_blank" rel="noopener">#${r.run_number}</a></td>
+            <td>
+              <span class="wf-name">${escapeHtml(r.name)}</span>
+              <span class="commit-title" title="${escapeHtml(title)}">${escapeHtml(title)}</span>
+            </td>
+            <td><code>${escapeHtml(r.head_branch)}</code></td>
+            <td>${escapeHtml(r.event)}</td>
+            <td>${dur}</td>
+            <td><span class="badge ${cls}">${escapeHtml(state.toUpperCase())}</span></td>
+            <td>${new Date(r.created_at).toLocaleString()}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    fetch('runs.json')
+      .then(res => {
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return res.json();
+      })
+      .then(data => {
+        allRuns = data.workflow_runs || [];
+        const synced = data.synced_at ? new Date(data.synced_at).toLocaleString() : 'Unknown';
+        document.getElementById('updated').innerHTML =
+          `Source: <a href="https://github.com/FourDirections-Capstone-Organization/STARS" target="_blank" rel="noopener">FourDirections-Capstone-Organization/STARS</a> &bull; Last synced: ${escapeHtml(synced)}`;
+
+        const wfSelect = document.getElementById('workflow-filter');
+        const names = [...new Set(allRuns.map(r => r.name).filter(Boolean))];
+        names.forEach(name => {
+          const opt = document.createElement('option');
+          opt.value = name;
+          opt.textContent = name;
+          wfSelect.appendChild(opt);
+        });
+
+        wfSelect.addEventListener('change', renderRuns);
+        document.getElementById('status-filter').addEventListener('change', renderRuns);
+        renderRuns();
+      })
+      .catch(() => {
+        document.getElementById('updated').textContent = 'Failed to load runs.json. Please trigger the Sync & Deploy workflow.';
+        document.getElementById('runs').innerHTML = '<tr><td colspan="7" class="empty">Unable to load pipeline data.</td></tr>';
+      });
+  </script>
+</body>
+</html>
