@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>STARS — DORA &amp; CI/CD Engineering Dashboard</title>
+  <title>STARS CI/CD Dashboard</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
@@ -234,6 +234,81 @@
       flex-direction: column;
       justify-content: space-between;
       min-height: 114px;
+      cursor: pointer;
+      position: relative;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .dora-card:hover {
+      border-color: var(--grafana-blue);
+      background: #1d2127;
+    }
+    .dora-card::after {
+      content: attr(data-tooltip);
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: calc(100% + 6px);
+      background: #111217;
+      color: var(--text-strong);
+      border: 1px solid #3a404a;
+      border-radius: 4px;
+      padding: 8px 10px;
+      font-size: 11.5px;
+      line-height: 1.45;
+      white-space: pre-line;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(4px);
+      transition: opacity 0.15s, transform 0.15s;
+      z-index: 30;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+    }
+    .dora-card:hover::after {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Breakdown Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      width: 100%;
+      max-width: 560px;
+      padding: 18px 20px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
+    }
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .modal-head h3 { margin: 0; font-size: 15px; color: var(--text-strong); }
+    .modal-body { font-size: 12.5px; color: var(--text); }
+    .modal-formula {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      padding: 10px 12px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--grafana-blue);
+      margin: 10px 0;
+      white-space: pre-wrap;
     }
     .dora-top {
       display: flex;
@@ -409,8 +484,8 @@
         <div class="brand">
           <div class="brand-mark">S</div>
           <div class="brand-text">
-            STARS DevLake
-            <span class="brand-sub">DORA &amp; CI/CD</span>
+            STARS CI/CD
+            <span class="brand-sub">Pipeline Dashboard</span>
           </div>
         </div>
 
@@ -418,7 +493,7 @@
         <nav class="nav-group" aria-label="Dashboard views">
           <button class="nav-btn active" data-tab="overview">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
-            DORA Overview
+            Overview
           </button>
           <button class="nav-btn" data-tab="ci">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
@@ -454,7 +529,7 @@
     <!-- Main Workspace -->
     <main class="main">
       <div class="topbar">
-        <h1>STARS — DORA &amp; CI/CD Pipeline Dashboard</h1>
+        <h1>STARS CI/CD Dashboard</h1>
         <div class="topbar-controls">
           <span class="sync-text" id="sync-status">Loading...</span>
           <button id="autosync-btn" class="icon-btn" title="Toggle automatic 60s sync with GitHub Actions" style="border-color:rgba(115,191,105,0.45);color:#73bf69;">
@@ -494,11 +569,11 @@
       <section id="tab-overview" class="view-section active">
         <div class="row-heading">
           <span>DORA Metrics (Software Delivery Performance)</span>
-          <span class="sub">Benchmarked against DORA Elite / High / Medium / Low tiers</span>
+          <span class="sub">Hover or click any metric card for description &amp; calculation breakdown</span>
         </div>
 
         <div class="dora-grid">
-          <div class="dora-card">
+          <div class="dora-card" id="card-df" data-metric="df" data-tooltip="Loading...">
             <div class="dora-top">
               <span class="dora-title">Deployment Frequency</span>
               <span class="tier-badge tier-elite" id="dora-df-tier">-</span>
@@ -510,7 +585,7 @@
             </div>
           </div>
 
-          <div class="dora-card">
+          <div class="dora-card" id="card-lt" data-metric="lt" data-tooltip="Loading...">
             <div class="dora-top">
               <span class="dora-title">Lead Time for Changes</span>
               <span class="tier-badge tier-elite" id="dora-lt-tier">-</span>
@@ -522,7 +597,7 @@
             </div>
           </div>
 
-          <div class="dora-card">
+          <div class="dora-card" id="card-cfr" data-metric="cfr" data-tooltip="Loading...">
             <div class="dora-top">
               <span class="dora-title">Change Failure Rate</span>
               <span class="tier-badge tier-elite" id="dora-cfr-tier">-</span>
@@ -534,7 +609,7 @@
             </div>
           </div>
 
-          <div class="dora-card">
+          <div class="dora-card" id="card-mttr" data-metric="mttr" data-tooltip="Loading...">
             <div class="dora-top">
               <span class="dora-title">Mean Time to Recovery</span>
               <span class="tier-badge tier-elite" id="dora-mttr-tier">-</span>
@@ -747,6 +822,17 @@
     </main>
   </div>
 
+  <!-- DORA Breakdown Modal -->
+  <div class="modal-backdrop" id="dora-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 id="modal-title">Metric Breakdown</h3>
+        <button class="icon-btn" id="modal-close">Close</button>
+      </div>
+      <div class="modal-body" id="modal-body"></div>
+    </div>
+  </div>
+
   <script>
     let allRuns = [];
     let scopedRuns = [];
@@ -842,7 +928,22 @@
       // 4. MTTR
       const mttrMs = computeMTTRMs(source);
 
-      return { dfPerDay, okCount: okDeploys.length, failCount: failDeploys.length, completed, medianLtMs, cfr, mttrMs };
+      return { dfPerDay, spanDays, okCount: okDeploys.length, failCount: failDeploys.length, completed, medianLtMs, leadTimesCount: leadTimes.length, minLtMs: leadTimes[0] || 0, maxLtMs: leadTimes[leadTimes.length - 1] || 0, cfr, mttrMs };
+    }
+
+    let lastDoraBreakdown = {};
+
+    function openDoraModal(metricKey) {
+      const info = lastDoraBreakdown[metricKey];
+      if (!info) return;
+      document.getElementById('modal-title').textContent = info.title;
+      document.getElementById('modal-body').innerHTML = `
+        <p style="margin-top:0;color:var(--muted);">${escapeHtml(info.desc)}</p>
+        <div class="modal-formula">${escapeHtml(info.formula)}</div>
+        <p style="margin-bottom:6px;"><strong>Source Scope:</strong> ${escapeHtml(info.scope)}</p>
+        <p style="margin:0;color:var(--muted);font-size:12px;"><strong>DORA Benchmark:</strong> ${escapeHtml(info.benchmark)}</p>
+      `;
+      document.getElementById('dora-modal').classList.add('open');
     }
 
     function setTier(elId, tier) {
@@ -891,6 +992,43 @@
       document.getElementById('dora-mttr').textContent = dora.mttrMs ? formatMsHuman(dora.mttrMs) : '0m';
       const mttrHrs = dora.mttrMs / 3600000;
       setTier('dora-mttr-tier', mttrHrs < 1 ? 'elite' : mttrHrs < 24 ? 'high' : mttrHrs < 168 ? 'medium' : 'low');
+
+      const scopeLabel = document.getElementById('global-workflow').value === 'all' ? 'Continuous Deployment (Azure Web App)' : document.getElementById('global-workflow').value;
+      lastDoraBreakdown = {
+        df: {
+          title: 'Deployment Frequency — Calculation Breakdown',
+          desc: 'Measures how frequently code is successfully deployed to production.',
+          formula: `${dora.okCount} successful deploys ÷ ${dora.spanDays.toFixed(1)} days = ${dora.dfPerDay.toFixed(2)} deploys/day`,
+          scope: `${scopeLabel} (${dora.okCount} green runs across ${dora.spanDays.toFixed(1)} days)`,
+          benchmark: 'Elite: >= 1/day | High: >= 1/week | Medium: >= 1/month | Low: < 1/month'
+        },
+        lt: {
+          title: 'Lead Time for Changes — Calculation Breakdown',
+          desc: 'Measures the median elapsed time from commit timestamp to successful deployment completion.',
+          formula: `Median(${dora.leadTimesCount} deploys) = ${formatMsHuman(dora.medianLtMs)}\nMin: ${formatMsHuman(dora.minLtMs)} | Max: ${formatMsHuman(dora.maxLtMs)}`,
+          scope: `${scopeLabel} (${dora.leadTimesCount} completed deploys measured)`,
+          benchmark: 'Elite: < 1 day | High: < 1 week | Medium: < 1 month | Low: >= 1 month'
+        },
+        cfr: {
+          title: 'Change Failure Rate — Calculation Breakdown',
+          desc: 'Measures the percentage of deployments that result in a failure.',
+          formula: `${dora.failCount} failed ÷ ${dora.completed} completed deploys × 100 = ${dora.completed ? dora.cfr.toFixed(1) : '0.0'}%`,
+          scope: `${scopeLabel} (${dora.okCount} succeeded, ${dora.failCount} failed)`,
+          benchmark: 'Elite: <= 15% | High: <= 30% | Medium: <= 45% | Low: > 45%'
+        },
+        mttr: {
+          title: 'Mean Time to Recovery — Calculation Breakdown',
+          desc: 'Measures the average time required to restore service after a failed deployment.',
+          formula: dora.mttrMs ? `Average(failure → next green deploy) = ${formatMsHuman(dora.mttrMs)}` : '0 failed deployments requiring recovery in selected range (0m)',
+          scope: `${scopeLabel}`,
+          benchmark: 'Elite: < 1 hour | High: < 1 day | Medium: < 1 week | Low: >= 1 week'
+        }
+      };
+
+      document.getElementById('card-df').setAttribute('data-tooltip', `${lastDoraBreakdown.df.desc}\n• ${lastDoraBreakdown.df.formula}\n(Click for details)`);
+      document.getElementById('card-lt').setAttribute('data-tooltip', `${lastDoraBreakdown.lt.desc}\n• Median: ${formatMsHuman(dora.medianLtMs)} (${dora.leadTimesCount} deploys)\n(Click for details)`);
+      document.getElementById('card-cfr').setAttribute('data-tooltip', `${lastDoraBreakdown.cfr.desc}\n• ${lastDoraBreakdown.cfr.formula}\n(Click for details)`);
+      document.getElementById('card-mttr').setAttribute('data-tooltip', `${lastDoraBreakdown.mttr.desc}\n• ${lastDoraBreakdown.mttr.formula}\n(Click for details)`);
 
       // Operational CI + CD Summary
       const ci = runs.filter(r => r.name === 'Continuous Integration');
@@ -1324,6 +1462,14 @@
         btn.innerHTML = '<span>&#9675;</span> Auto-Sync: OFF';
       }
       startAutoSync();
+    });
+
+    document.querySelectorAll('.dora-card[data-metric]').forEach(card => {
+      card.addEventListener('click', () => openDoraModal(card.dataset.metric));
+    });
+    document.getElementById('modal-close').addEventListener('click', () => document.getElementById('dora-modal').classList.remove('open'));
+    document.getElementById('dora-modal').addEventListener('click', (e) => {
+      if (e.target.id === 'dora-modal') e.target.classList.remove('open');
     });
 
     document.querySelectorAll('.nav-btn[data-tab]').forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
