@@ -1270,8 +1270,8 @@
     let autoSyncTimer = null;
 
     function normalizeWorkflowName(name) {
-      if (name === 'CI') return 'Continuous Integration';
-      if (name === 'Build and deploy ASP.Net Core app to Azure Web App - STARS') return 'Continuous Deployment';
+      if (name === 'CI' || name === 'Continuous Integration') return 'Continuous Integration';
+      if (name === 'Build and deploy ASP.Net Core app to Azure Web App - STARS' || name === 'Continuous Deployment') return 'Continuous Deployment';
       return null;
     }
 

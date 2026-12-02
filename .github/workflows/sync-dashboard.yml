@@ -54,8 +54,8 @@ jobs:
             fi
 
             echo "$RESP" | jq '[.workflow_runs[]
-              | select(.name == "CI" or .name == "Build and deploy ASP.Net Core app to Azure Web App - STARS")
-              | .name = (if .name == "CI" then "Continuous Integration" else "Continuous Deployment" end)
+              | select(.name == "CI" or .name == "Continuous Integration" or .name == "Build and deploy ASP.Net Core app to Azure Web App - STARS" or .name == "Continuous Deployment")
+              | .name = (if (.name == "CI" or .name == "Continuous Integration") then "Continuous Integration" else "Continuous Deployment" end)
               | {
                 id,
                 run_number,
