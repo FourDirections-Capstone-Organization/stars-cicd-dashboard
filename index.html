@@ -536,6 +536,9 @@
         </div>
         <div class="topbar-controls">
           <span class="sync-text" id="sync-status">Loading...</span>
+          <button id="autosync-btn" class="icon-btn" title="Toggle automatic 60s sync with GitHub Actions" style="border-color:#234e32;color:#3fb950;">
+            <span id="autosync-dot">&#9679;</span> Auto-Sync: ON
+          </button>
           <select id="time-range" class="control-select" aria-label="Time range">
             <option value="all">All Time</option>
             <option value="7">Last 7 days</option>
@@ -1003,8 +1006,8 @@
             const cls = st === 'success' ? 'success' : st === 'failure' ? 'failure' : 'other';
             const title = r.display_title || (r.head_commit && r.head_commit.message) || '';
             return `<tr>
-              <td><a class="run-link" href="${escapeHtml(r.html_url)}" target="_blank" rel="noopener">#${r.run_number}</a></td>
-              <td><span class="wf-name">${escapeHtml(r.name)}</span><span class="commit-title">${escapeHtml(title)}</span></td>
+              <td><a class="run-link" href="run.html?id=${r.id}">#${r.run_number}</a></td>
+              <td><a href="run.html?id=${r.id}" style="color:inherit;text-decoration:none;"><span class="wf-name">${escapeHtml(r.name)}</span><span class="commit-title">${escapeHtml(title)}</span></a></td>
               <td><code>${escapeHtml(r.head_branch)}</code></td>
               <td>${formatSec(getDurationSec(r))}</td>
               <td><span class="badge ${cls}">${escapeHtml(st.toUpperCase())}</span></td>
@@ -1051,8 +1054,8 @@
             const title = r.display_title || (r.head_commit && r.head_commit.message) || '';
             const actor = (r.actor && r.actor.login) || '-';
             return `<tr>
-              <td><a class="run-link" href="${escapeHtml(r.html_url)}" target="_blank" rel="noopener">#${r.run_number}</a></td>
-              <td><span class="wf-name">${escapeHtml(r.name)}</span><span class="commit-title" title="${escapeHtml(title)}">${escapeHtml(title)}</span></td>
+              <td><a class="run-link" href="run.html?id=${r.id}">#${r.run_number}</a></td>
+              <td><a href="run.html?id=${r.id}" style="color:inherit;text-decoration:none;"><span class="wf-name">${escapeHtml(r.name)}</span><span class="commit-title" title="${escapeHtml(title)}">${escapeHtml(title)}</span></a></td>
               <td><code>${escapeHtml(r.head_branch)}</code></td>
               <td>${escapeHtml(r.event)}</td>
               <td>${escapeHtml(actor)}</td>
@@ -1130,8 +1133,8 @@
         const cls = st === 'success' ? 'success' : st === 'failure' ? 'failure' : 'other';
         const title = r.display_title || (r.head_commit && r.head_commit.message) || '';
         return `<tr>
-          <td><a class="run-link" href="${escapeHtml(r.html_url)}" target="_blank" rel="noopener">#${r.run_number}</a></td>
-          <td><span class="commit-title">${escapeHtml(title)}</span></td>
+          <td><a class="run-link" href="run.html?id=${r.id}">#${r.run_number}</a></td>
+          <td><a href="run.html?id=${r.id}" style="color:inherit;text-decoration:none;"><span class="commit-title">${escapeHtml(title)}</span></a></td>
           <td><code>${escapeHtml(r.head_branch)}</code></td>
           <td>${escapeHtml((r.actor && r.actor.login) || '-')}</td>
           <td>${formatSec(getDurationSec(r))}</td>
@@ -1183,8 +1186,8 @@
       document.getElementById('failures-tbody').innerHTML = failed.slice(0, 25).map(r => {
         const title = r.display_title || (r.head_commit && r.head_commit.message) || '';
         return `<tr>
-          <td><a class="run-link" href="${escapeHtml(r.html_url)}" target="_blank" rel="noopener">#${r.run_number}</a></td>
-          <td><span class="wf-name">${escapeHtml(r.name)}</span><span class="commit-title">${escapeHtml(title)}</span></td>
+          <td><a class="run-link" href="run.html?id=${r.id}">#${r.run_number}</a></td>
+          <td><a href="run.html?id=${r.id}" style="color:inherit;text-decoration:none;"><span class="wf-name">${escapeHtml(r.name)}</span><span class="commit-title">${escapeHtml(title)}</span></a></td>
           <td><code>${escapeHtml(r.head_branch)}</code></td>
           <td>${escapeHtml((r.actor && r.actor.login) || '-')}</td>
           <td>${formatSec(getDurationSec(r))}</td>
@@ -1242,6 +1245,61 @@
       refreshActiveView();
     }
 
+    let autoSyncEnabled = true;
+    let autoSyncTimer = null;
+
+    function normalizeWorkflowName(name) {
+      if (name === 'CI') return 'Continuous Integration';
+      if (name === 'Build and deploy ASP.Net Core app to Azure Web App - STARS') return 'Continuous Deployment';
+      return null;
+    }
+
+    function updateBranchDropdown() {
+      const brSelect = document.getElementById('branch-filter');
+      const current = brSelect.value;
+      brSelect.innerHTML = '<option value="all">All Branches</option>';
+      [...new Set(allRuns.map(r => r.head_branch).filter(Boolean))].forEach(b => {
+        const opt = document.createElement('option');
+        opt.value = b;
+        opt.textContent = b;
+        brSelect.appendChild(opt);
+      });
+      if ([...brSelect.options].some(o => o.value === current)) brSelect.value = current;
+    }
+
+    async function syncLiveFromGitHub() {
+      try {
+        const res = await fetch('https://api.github.com/repos/FourDirections-Capstone-Organization/STARS/actions/runs?per_page=30');
+        if (!res.ok) return;
+        const data = await res.json();
+        const incoming = (data.workflow_runs || [])
+          .map(r => {
+            const mapped = normalizeWorkflowName(r.name);
+            return mapped ? { ...r, name: mapped } : null;
+          })
+          .filter(Boolean);
+
+        if (!incoming.length) return;
+
+        const map = new Map(allRuns.map(r => [r.id, r]));
+        incoming.forEach(r => map.set(r.id, r));
+        allRuns = [...map.values()].sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+
+        document.getElementById('sync-status').textContent = `Live synced ${new Date().toLocaleTimeString()}`;
+        updateBranchDropdown();
+        refreshActiveView();
+      } catch (_) {
+        // Silent fallback to runs.json snapshot if rate-limited
+      }
+    }
+
+    function startAutoSync() {
+      if (autoSyncTimer) clearInterval(autoSyncTimer);
+      if (autoSyncEnabled) {
+        autoSyncTimer = setInterval(syncLiveFromGitHub, 60000);
+      }
+    }
+
     function loadData() {
       document.getElementById('sync-status').textContent = 'Syncing...';
       fetch('runs.json?t=' + Date.now(), { cache: 'no-store' })
@@ -1251,21 +1309,30 @@
           const synced = data.synced_at ? new Date(data.synced_at).toLocaleString() : 'Unknown';
           document.getElementById('sync-status').textContent = `Synced ${synced}`;
 
-          const brSelect = document.getElementById('branch-filter');
-          brSelect.innerHTML = '<option value="all">All Branches</option>';
-          [...new Set(allRuns.map(r => r.head_branch).filter(Boolean))].forEach(b => {
-            const opt = document.createElement('option');
-            opt.value = b;
-            opt.textContent = b;
-            brSelect.appendChild(opt);
-          });
-
+          updateBranchDropdown();
           refreshActiveView();
+          syncLiveFromGitHub();
         })
         .catch(() => {
           document.getElementById('sync-status').textContent = 'Failed to load runs.json';
         });
     }
+
+    document.getElementById('autosync-btn').addEventListener('click', () => {
+      autoSyncEnabled = !autoSyncEnabled;
+      const btn = document.getElementById('autosync-btn');
+      if (autoSyncEnabled) {
+        btn.style.borderColor = '#234e32';
+        btn.style.color = '#3fb950';
+        btn.innerHTML = '<span>&#9679;</span> Auto-Sync: ON';
+        syncLiveFromGitHub();
+      } else {
+        btn.style.borderColor = 'var(--border)';
+        btn.style.color = 'var(--muted)';
+        btn.innerHTML = '<span>&#9675;</span> Auto-Sync: OFF';
+      }
+      startAutoSync();
+    });
 
     document.querySelectorAll('.nav-btn[data-tab]').forEach(btn => {
       btn.addEventListener('click', () => switchTab(btn.dataset.tab));
@@ -1279,6 +1346,7 @@
     document.getElementById('page-size').addEventListener('change', () => { currentPage = 1; renderRunsTable(); });
 
     loadData();
+    startAutoSync();
   </script>
 </body>
 </html>

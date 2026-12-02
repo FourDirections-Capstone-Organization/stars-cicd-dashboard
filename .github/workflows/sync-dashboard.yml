@@ -32,7 +32,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p _site tmp_pages
-          cp index.html _site/index.html
+          cp index.html run.html _site/
 
           PAGE=1
           MAX_PAGES=10

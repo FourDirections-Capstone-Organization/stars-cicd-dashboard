@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pipeline Run Details — STARS CI/CD Observability</title>
+  <style>
+    :root {
+      --bg: #0b0c10;
+      --panel: #14161b;
+      --panel-alt: #1a1d24;
+      --border: #262930;
+      --text: #e6e9ef;
+      --muted: #8e95a2;
+      --green: #3fb950;
+      --green-bg: rgba(63, 185, 80, 0.14);
+      --red: #e05347;
+      --red-bg: rgba(224, 83, 71, 0.14);
+      --yellow: #e3a73b;
+      --yellow-bg: rgba(227, 167, 59, 0.14);
+      --accent: #3b82f6;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 13.5px;
+      line-height: 1.5;
+      padding: 24px 20px 48px;
+    }
+    .container { max-width: 1180px; margin: 0 auto; }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--text);
+      text-decoration: none;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      padding: 7px 12px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 500;
+    }
+    .back-link:hover { border-color: var(--accent); }
+    .gh-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: #fff;
+      text-decoration: none;
+      background: var(--accent);
+      padding: 8px 14px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .gh-btn:hover { opacity: 0.92; }
+
+    .header-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 18px 20px;
+      margin-bottom: 18px;
+    }
+    .run-title-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+    .run-title-row h1 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+    }
+    .badge {
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      display: inline-block;
+    }
+    .success { background: var(--green-bg); color: var(--green); }
+    .failure { background: var(--red-bg); color: var(--red); }
+    .other { background: var(--yellow-bg); color: var(--yellow); }
+
+    .commit-msg {
+      color: var(--text);
+      font-size: 14px;
+      margin: 0 0 14px 0;
+    }
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+    .meta-item .m-lbl {
+      font-size: 11px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .meta-item .m-val {
+      font-size: 13.5px;
+      font-weight: 600;
+      margin-top: 2px;
+      word-break: break-word;
+    }
+    code {
+      background: #1f242e;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 12px;
+    }
+
+    /* Pipeline Flow Diagram (Boxes with Arrows) */
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 18px 20px;
+      margin-bottom: 18px;
+    }
+    .panel-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .panel-title {
+      font-size: 15px;
+      font-weight: 600;
+      margin: 0;
+    }
+    .panel-sub {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .pipeline-flow {
+      display: flex;
+      flex-wrap: nowrap;
+      align-items: center;
+      gap: 10px;
+      overflow-x: auto;
+      padding: 10px 4px 14px;
+    }
+    .stage-box {
+      min-width: 210px;
+      max-width: 240px;
+      background: var(--panel-alt);
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 14px;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: border-color 0.15s, transform 0.15s;
+    }
+    .stage-box:hover {
+      border-color: var(--accent);
+      transform: translateY(-1px);
+    }
+    .stage-box.selected {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.25);
+    }
+    .stage-box.st-success { border-left: 4px solid var(--green); }
+    .stage-box.st-failure { border-left: 4px solid var(--red); }
+    .stage-box.st-other { border-left: 4px solid var(--yellow); }
+
+    .stage-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .stage-name {
+      font-weight: 700;
+      font-size: 13px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .stage-icon {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      font-size: 11px;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+    .stage-meta {
+      font-size: 11.5px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+    }
+    .arrow {
+      color: var(--muted);
+      font-size: 20px;
+      font-weight: 700;
+      flex-shrink: 0;
+      user-select: none;
+    }
+
+    /* Steps List */
+    .steps-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .step-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 9px 12px;
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 13px;
+    }
+    .step-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .step-num {
+      color: var(--muted);
+      font-size: 11.5px;
+      width: 22px;
+      text-align: right;
+      flex-shrink: 0;
+    }
+    .step-name {
+      font-weight: 500;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .step-dur {
+      color: var(--muted);
+      font-size: 12px;
+      flex-shrink: 0;
+    }
+    .notice {
+      padding: 14px;
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="topbar">
+      <a class="back-link" href="index.html">&larr; Back to CI/CD Observability</a>
+      <a class="gh-btn" id="gh-source-link" href="https://github.com/FourDirections-Capstone-Organization/STARS/actions" target="_blank" rel="noopener">
+        View Source &amp; Logs on GitHub Actions &rarr;
+      </a>
+    </div>
+
+    <div class="header-card">
+      <div class="run-title-row">
+        <h1 id="run-heading">Loading Pipeline Run...</h1>
+        <span class="badge other" id="run-badge">LOADING</span>
+      </div>
+      <p class="commit-msg" id="run-commit">Fetching run details...</p>
+      <div class="meta-grid">
+        <div class="meta-item"><div class="m-lbl">Pipeline</div><div class="m-val" id="m-pipeline">-</div></div>
+        <div class="meta-item"><div class="m-lbl">Branch</div><div class="m-val" id="m-branch">-</div></div>
+        <div class="meta-item"><div class="m-lbl">Trigger</div><div class="m-val" id="m-event">-</div></div>
+        <div class="meta-item"><div class="m-lbl">Actor</div><div class="m-val" id="m-actor">-</div></div>
+        <div class="meta-item"><div class="m-lbl">Duration</div><div class="m-val" id="m-duration">-</div></div>
+        <div class="meta-item"><div class="m-lbl">Started At</div><div class="m-val" id="m-time">-</div></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header">
+        <h2 class="panel-title">Pipeline Stage Graph</h2>
+        <span class="panel-sub" id="graph-sub">Click any stage box to inspect its execution steps</span>
+      </div>
+      <div class="pipeline-flow" id="pipeline-flow">
+        <div class="notice">Loading pipeline stages...</div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header">
+        <h2 class="panel-title" id="steps-title">Stage Steps</h2>
+        <span class="panel-sub" id="steps-sub">Select a stage above</span>
+      </div>
+      <div class="steps-list" id="steps-list">
+        <div class="notice">Select a stage box to review step-by-step execution.</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const REPO = 'FourDirections-Capstone-Organization/STARS';
+    const params = new URLSearchParams(window.location.search);
+    const runId = params.get('id');
+
+    let loadedJobs = [];
+    let selectedJobIdx = 0;
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function formatDuration(startStr, endStr) {
+      if (!startStr || !endStr) return '-';
+      const sec = Math.round((new Date(endStr) - new Date(startStr)) / 1000);
+      if (isNaN(sec) || sec < 0) return '-';
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return m > 0 ? `${m}m ${s}s` : `${s}s`;
+    }
+
+    function statusClass(state) {
+      const s = (state || '').toLowerCase();
+      if (s === 'success') return 'success';
+      if (s === 'failure') return 'failure';
+      return 'other';
+    }
+
+    function statusSymbol(state) {
+      const s = (state || '').toLowerCase();
+      if (s === 'success') return '&#10003;';
+      if (s === 'failure') return '&#10007;';
+      return '&bull;';
+    }
+
+    function normalizeName(name) {
+      if (name === 'CI') return 'Continuous Integration';
+      if (name === 'Build and deploy ASP.Net Core app to Azure Web App - STARS') return 'Continuous Deployment';
+      return name || 'Pipeline Run';
+    }
+
+    function renderHeader(run) {
+      const state = (run.conclusion || run.status || 'unknown').toLowerCase();
+      const cls = statusClass(state);
+      const wfName = normalizeName(run.name);
+
+      document.title = `Run #${run.run_number} (${wfName}) — STARS CI/CD`;
+      document.getElementById('run-heading').textContent = `Run #${run.run_number} — ${wfName}`;
+
+      const badge = document.getElementById('run-badge');
+      badge.textContent = state.toUpperCase();
+      badge.className = `badge ${cls}`;
+
+      const commit = run.display_title || (run.head_commit && run.head_commit.message) || 'No commit message';
+      document.getElementById('run-commit').textContent = commit;
+      document.getElementById('m-pipeline').textContent = wfName;
+      document.getElementById('m-branch').innerHTML = `<code>${escapeHtml(run.head_branch)}</code>`;
+      document.getElementById('m-event').textContent = run.event || '-';
+      document.getElementById('m-actor').textContent = (run.actor && run.actor.login) || '-';
+      document.getElementById('m-duration').textContent = formatDuration(run.run_started_at || run.created_at, run.updated_at);
+      document.getElementById('m-time').textContent = new Date(run.created_at).toLocaleString();
+      document.getElementById('gh-source-link').href = run.html_url;
+    }
+
+    function renderSteps(idx) {
+      selectedJobIdx = idx;
+      document.querySelectorAll('.stage-box[data-idx]').forEach(el => {
+        el.classList.toggle('selected', parseInt(el.dataset.idx, 10) === idx);
+      });
+
+      const job = loadedJobs[idx];
+      if (!job) return;
+
+      const state = (job.conclusion || job.status || 'unknown').toLowerCase();
+      document.getElementById('steps-title').textContent = `Stage Steps — ${job.name}`;
+      document.getElementById('steps-sub').textContent = `${(job.steps || []).length} steps • Status: ${state.toUpperCase()}`;
+
+      const steps = job.steps || [];
+      if (!steps.length) {
+        document.getElementById('steps-list').innerHTML = '<div class="notice">No step details recorded for this job.</div>';
+        return;
+      }
+
+      document.getElementById('steps-list').innerHTML = steps.map(st => {
+        const sState = (st.conclusion || st.status || 'unknown').toLowerCase();
+        const sCls = statusClass(sState);
+        return `
+          <div class="step-row">
+            <div class="step-left">
+              <span class="step-num">${st.number}.</span>
+              <span class="stage-icon ${sCls}">${statusSymbol(sState)}</span>
+              <span class="step-name" title="${escapeHtml(st.name)}">${escapeHtml(st.name)}</span>
+            </div>
+            <span class="step-dur">${formatDuration(st.started_at, st.completed_at)}</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderGraph(run, jobs) {
+      loadedJobs = jobs;
+      const flow = document.getElementById('pipeline-flow');
+
+      const triggerBox = `
+        <div class="stage-box st-success" style="cursor:default;">
+          <div class="stage-top">
+            <span class="stage-name">Trigger (${escapeHtml(run.event || 'push')})</span>
+            <span class="stage-icon success">&#10003;</span>
+          </div>
+          <div class="stage-meta">
+            <span>${escapeHtml(run.head_branch)}</span>
+            <span>${escapeHtml((run.actor && run.actor.login) || 'git')}</span>
+          </div>
+        </div>
+      `;
+
+      if (!jobs.length) {
+        flow.innerHTML = triggerBox + `<span class="arrow">&rarr;</span>
+          <div class="stage-box st-${statusClass(run.conclusion || run.status)}" style="cursor:default;">
+            <div class="stage-top">
+              <span class="stage-name">${escapeHtml(normalizeName(run.name))}</span>
+              <span class="stage-icon ${statusClass(run.conclusion || run.status)}">${statusSymbol(run.conclusion || run.status)}</span>
+            </div>
+            <div class="stage-meta">
+              <span>${formatDuration(run.run_started_at || run.created_at, run.updated_at)}</span>
+              <span>View on GitHub</span>
+            </div>
+          </div>`;
+        return;
+      }
+
+      const jobBoxes = jobs.map((j, i) => {
+        const jState = (j.conclusion || j.status || 'unknown').toLowerCase();
+        const jCls = statusClass(jState);
+        const stepCount = (j.steps || []).length;
+        return `
+          <span class="arrow">&rarr;</span>
+          <div class="stage-box st-${jCls} ${i === 0 ? 'selected' : ''}" data-idx="${i}">
+            <div class="stage-top">
+              <span class="stage-name" title="${escapeHtml(j.name)}">${escapeHtml(j.name)}</span>
+              <span class="stage-icon ${jCls}">${statusSymbol(jState)}</span>
+            </div>
+            <div class="stage-meta">
+              <span>${stepCount} steps</span>
+              <span>${formatDuration(j.started_at, j.completed_at)}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      flow.innerHTML = triggerBox + jobBoxes;
+      flow.querySelectorAll('.stage-box[data-idx]').forEach(el => {
+        el.addEventListener('click', () => renderSteps(parseInt(el.dataset.idx, 10)));
+      });
+      renderSteps(0);
+    }
+
+    async function init() {
+      if (!runId) {
+        document.getElementById('run-heading').textContent = 'No Run ID Specified';
+        document.getElementById('run-commit').textContent = 'Select a pipeline run from the dashboard to view its details.';
+        return;
+      }
+
+      let runObj = null;
+
+      // 1. Try local runs.json first for instant metadata
+      try {
+        const res = await fetch('runs.json?t=' + Date.now(), { cache: 'no-store' });
+        if (res.ok) {
+          const data = await res.json();
+          runObj = (data.workflow_runs || []).find(r => String(r.id) === String(runId)) || null;
+        }
+      } catch (_) {}
+
+      // 2. Fetch live run metadata if not found in runs.json
+      if (!runObj) {
+        try {
+          const res = await fetch(`https://api.github.com/repos/${REPO}/actions/runs/${runId}`);
+          if (res.ok) runObj = await res.json();
+        } catch (_) {}
+      }
+
+      if (!runObj) {
+        document.getElementById('run-heading').textContent = `Run #${runId} Not Found`;
+        document.getElementById('run-commit').textContent = 'Unable to load run metadata.';
+        return;
+      }
+
+      renderHeader(runObj);
+
+      // 3. Fetch live jobs & steps from GitHub Actions API
+      try {
+        const jobsRes = await fetch(`https://api.github.com/repos/${REPO}/actions/runs/${runId}/jobs`);
+        if (!jobsRes.ok) throw new Error('API rate limit or error');
+        const jobsData = await jobsRes.json();
+        renderGraph(runObj, jobsData.jobs || []);
+      } catch (_) {
+        renderGraph(runObj, []);
+        document.getElementById('graph-sub').textContent = 'GitHub API rate limit reached — click "View Source & Logs on GitHub Actions" for full job logs.';
+        document.getElementById('steps-list').innerHTML =
+          `<div class="notice">Live step breakdown could not be fetched from GitHub API right now. <a href="${escapeHtml(runObj.html_url)}" target="_blank" rel="noopener" style="color:#60a5fa;">Open run on GitHub Actions &rarr;</a></div>`;
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>
