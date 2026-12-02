@@ -4,31 +4,39 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>STARS — CI/CD Observability</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
   <style>
     :root {
-      --bg: #0b0c10;
-      --sidebar: #111217;
-      --panel: #14161b;
-      --panel-alt: #1a1d24;
-      --border: #262930;
-      --text: #e6e9ef;
-      --muted: #8e95a2;
-      --blue-tile: #0038e6;
-      --amber-tile: #a87424;
-      --green: #3fb950;
-      --red: #e05347;
-      --yellow: #e3a73b;
+      --bg: #090b10;
+      --sidebar: #0e1118;
+      --panel: #131722;
+      --panel-alt: #181d2b;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-hover: rgba(255, 255, 255, 0.16);
+      --text: #f1f5f9;
+      --muted: #8b95a7;
+      --green: #34d399;
+      --red: #f87171;
+      --yellow: #fbbf24;
       --accent: #3b82f6;
+      --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      background: var(--bg);
+      background:
+        radial-gradient(900px 420px at 70% -10%, rgba(59, 130, 246, 0.10), transparent 60%),
+        var(--bg);
       color: var(--text);
-      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-family: var(--font-sans);
       font-size: 13.5px;
-      line-height: 1.45;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      font-variant-numeric: tabular-nums;
     }
 
     .app-shell {
@@ -285,22 +293,24 @@
       gap: 10px;
     }
     .tile {
-      border-radius: 6px;
+      border-radius: 12px;
       border: 1px solid var(--border);
       background: var(--panel);
-      padding: 10px 12px 12px;
+      padding: 12px 14px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      min-height: 112px;
+      min-height: 116px;
+      transition: border-color 0.15s, transform 0.15s;
     }
+    .tile:hover { border-color: var(--border-hover); transform: translateY(-1px); }
     .tile-header {
       display: flex;
       justify-content: space-between;
       align-items: center;
       font-size: 12px;
       font-weight: 600;
-      color: var(--text);
+      color: var(--muted);
       margin-bottom: 8px;
     }
     .info-dot {
@@ -310,7 +320,7 @@
     }
     .tile-body {
       flex: 1;
-      border-radius: 4px;
+      border-radius: 8px;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -318,18 +328,25 @@
       padding: 12px 8px;
       text-align: center;
     }
-    .tile-blue .tile-body { background: var(--blue-tile); }
-    .tile-amber .tile-body { background: var(--amber-tile); }
+    .tile-blue .tile-body {
+      background: linear-gradient(135deg, rgba(37, 99, 235, 0.28), rgba(29, 78, 216, 0.14));
+      border: 1px solid rgba(59, 130, 246, 0.35);
+    }
+    .tile-amber .tile-body {
+      background: linear-gradient(135deg, rgba(217, 119, 6, 0.24), rgba(180, 83, 9, 0.12));
+      border: 1px solid rgba(245, 158, 11, 0.32);
+    }
     .tile-num {
       font-size: 26px;
-      font-weight: 700;
+      font-weight: 800;
       color: #fff;
+      letter-spacing: -0.02em;
       line-height: 1.15;
     }
     .tile-unit {
-      font-size: 12px;
-      color: rgba(255, 255, 255, 0.85);
-      margin-top: 2px;
+      font-size: 11.5px;
+      color: rgba(241, 245, 249, 0.78);
+      margin-top: 3px;
     }
 
     .charts-col {
@@ -340,8 +357,8 @@
     .panel {
       background: var(--panel);
       border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 12px 14px;
+      border-radius: 12px;
+      padding: 14px 16px;
       display: flex;
       flex-direction: column;
     }
@@ -421,7 +438,14 @@
     .run-link:hover { text-decoration: underline; }
     .wf-name { font-weight: 600; display: block; }
     .commit-title { color: var(--muted); font-size: 12px; display: block; max-width: 330px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    code { background: #1f242e; padding: 2px 6px; border-radius: 4px; font-size: 12px; }
+    code {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border);
+      padding: 2px 7px;
+      border-radius: 5px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+    }
     .badge { padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 600; display: inline-block; }
     .success { background: rgba(63, 185, 80, 0.16); color: var(--green); }
     .failure { background: rgba(224, 83, 71, 0.16); color: var(--red); }
@@ -553,12 +577,7 @@
         </div>
       </div>
 
-      <div class="tags-row">
-        <span class="tag">github-actions</span>
-        <span class="tag">cicd</span>
-        <span class="tag">azure-web-app</span>
-      </div>
-      <p class="desc-line">Dashboard displaying live Continuous Integration &amp; Continuous Deployment metrics for the STARS Capstone Project.</p>
+      <p class="desc-line">Live Continuous Integration &amp; Continuous Deployment telemetry for the STARS Capstone Project.</p>
 
       <div class="vars-bar">
         <div class="var-pill">

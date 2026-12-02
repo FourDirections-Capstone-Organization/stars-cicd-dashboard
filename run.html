@@ -4,31 +4,40 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Pipeline Run Details — STARS CI/CD Observability</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #0b0c10;
-      --panel: #14161b;
-      --panel-alt: #1a1d24;
-      --border: #262930;
-      --text: #e6e9ef;
-      --muted: #8e95a2;
-      --green: #3fb950;
-      --green-bg: rgba(63, 185, 80, 0.14);
-      --red: #e05347;
-      --red-bg: rgba(224, 83, 71, 0.14);
-      --yellow: #e3a73b;
-      --yellow-bg: rgba(227, 167, 59, 0.14);
+      --bg: #090b10;
+      --panel: #131722;
+      --panel-alt: #181d2b;
+      --border: rgba(255, 255, 255, 0.08);
+      --text: #f1f5f9;
+      --muted: #8b95a7;
+      --green: #34d399;
+      --green-bg: rgba(52, 211, 153, 0.14);
+      --red: #f87171;
+      --red-bg: rgba(248, 113, 113, 0.14);
+      --yellow: #fbbf24;
+      --yellow-bg: rgba(251, 191, 36, 0.14);
       --accent: #3b82f6;
+      --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      background: var(--bg);
+      background:
+        radial-gradient(900px 420px at 70% -10%, rgba(59, 130, 246, 0.10), transparent 60%),
+        var(--bg);
       color: var(--text);
-      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-family: var(--font-sans);
       font-size: 13.5px;
       line-height: 1.5;
-      padding: 24px 20px 48px;
+      padding: 28px 20px 48px;
+      -webkit-font-smoothing: antialiased;
+      font-variant-numeric: tabular-nums;
     }
     .container { max-width: 1180px; margin: 0 auto; }
 
