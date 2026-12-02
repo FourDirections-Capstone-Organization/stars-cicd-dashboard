@@ -310,6 +310,46 @@
       margin: 10px 0;
       white-space: pre-wrap;
     }
+    .modal-minmax {
+      display: flex;
+      gap: 10px;
+      margin: 10px 0;
+    }
+    .modal-mm-box {
+      flex: 1;
+      background: var(--panel-header);
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      padding: 8px 10px;
+      text-align: center;
+    }
+    .modal-mm-box .mm-lbl {
+      font-size: 10.5px;
+      text-transform: uppercase;
+      color: var(--muted);
+      letter-spacing: 0.04em;
+    }
+    .modal-mm-box .mm-val {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-strong);
+      margin-top: 2px;
+    }
+    .bench-table {
+      width: 100%;
+      min-width: 0;
+      border-collapse: collapse;
+      margin-top: 12px;
+      border: 1px solid var(--border);
+    }
+    .bench-table th, .bench-table td {
+      padding: 7px 10px;
+      font-size: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .bench-table tr.current-tier {
+      background: rgba(87, 148, 242, 0.10);
+    }
     .dora-top {
       display: flex;
       justify-content: space-between;
@@ -568,7 +608,7 @@
       <!-- TAB 1: DORA OVERVIEW -->
       <section id="tab-overview" class="view-section active">
         <div class="row-heading">
-          <span>DORA Metrics (Software Delivery Performance)</span>
+          <span>Metrics</span>
           <span class="sub">Hover or click any metric card for description &amp; calculation breakdown</span>
         </div>
 
@@ -912,6 +952,8 @@
       const spanDays = timestamps.length > 1
         ? Math.max(1, (Math.max(...timestamps) - Math.min(...timestamps)) / 86400000)
         : 1;
+      const firstDate = timestamps.length ? new Date(Math.min(...timestamps)).toLocaleDateString() : '-';
+      const lastDate = timestamps.length ? new Date(Math.max(...timestamps)).toLocaleDateString() : '-';
       const dfPerDay = okDeploys.length / spanDays;
 
       // 2. Lead Time for Changes (median commit -> deploy)
@@ -928,7 +970,7 @@
       // 4. MTTR
       const mttrMs = computeMTTRMs(source);
 
-      return { dfPerDay, spanDays, okCount: okDeploys.length, failCount: failDeploys.length, completed, medianLtMs, leadTimesCount: leadTimes.length, minLtMs: leadTimes[0] || 0, maxLtMs: leadTimes[leadTimes.length - 1] || 0, cfr, mttrMs };
+      return { dfPerDay, spanDays, firstDate, lastDate, okCount: okDeploys.length, failCount: failDeploys.length, completed, medianLtMs, leadTimesCount: leadTimes.length, minLtMs: leadTimes[0] || 0, maxLtMs: leadTimes[leadTimes.length - 1] || 0, cfr, mttrMs };
     }
 
     let lastDoraBreakdown = {};
@@ -937,11 +979,32 @@
       const info = lastDoraBreakdown[metricKey];
       if (!info) return;
       document.getElementById('modal-title').textContent = info.title;
+      const minMaxHtml = info.minMax
+        ? `<div class="modal-minmax">
+            <div class="modal-mm-box"><div class="mm-lbl">Min</div><div class="mm-val" style="color:var(--grafana-green)">${escapeHtml(info.minMax.min)}</div></div>
+            <div class="modal-mm-box"><div class="mm-lbl">Median</div><div class="mm-val" style="color:var(--grafana-blue)">${escapeHtml(info.minMax.median)}</div></div>
+            <div class="modal-mm-box"><div class="mm-lbl">Max</div><div class="mm-val" style="color:var(--grafana-orange)">${escapeHtml(info.minMax.max)}</div></div>
+          </div>`
+        : '';
+
+      const benchRows = info.tiers.map(t => {
+        const isCurrent = t.tier === info.currentTier;
+        return `<tr class="${isCurrent ? 'current-tier' : ''}">
+          <td><span class="tier-badge tier-${t.tier}">${t.tier.toUpperCase()}</span></td>
+          <td><strong>${escapeHtml(t.threshold)}</strong></td>
+          <td style="text-align:right;color:${isCurrent ? 'var(--text-strong)' : 'var(--muted)'};font-weight:${isCurrent ? '700' : '400'};">${isCurrent ? '&#9679; Current' : ''}</td>
+        </tr>`;
+      }).join('');
+
       document.getElementById('modal-body').innerHTML = `
         <p style="margin-top:0;color:var(--muted);">${escapeHtml(info.desc)}</p>
         <div class="modal-formula">${escapeHtml(info.formula)}</div>
-        <p style="margin-bottom:6px;"><strong>Source Scope:</strong> ${escapeHtml(info.scope)}</p>
-        <p style="margin:0;color:var(--muted);font-size:12px;"><strong>DORA Benchmark:</strong> ${escapeHtml(info.benchmark)}</p>
+        ${minMaxHtml}
+        <p style="margin-bottom:8px;"><strong>Source Scope:</strong> ${escapeHtml(info.scope)}</p>
+        <table class="bench-table">
+          <thead><tr><th>DORA Tier</th><th>Benchmark</th><th style="text-align:right;">STARS</th></tr></thead>
+          <tbody>${benchRows}</tbody>
+        </table>
       `;
       document.getElementById('dora-modal').classList.add('open');
     }
@@ -974,54 +1037,83 @@
       const dora = computeDora(runs);
 
       // DORA 1: Deployment Frequency
+      const dfTier = dora.dfPerDay >= 1 ? 'elite' : dora.dfPerDay >= 0.14 ? 'high' : dora.dfPerDay >= 0.03 ? 'medium' : 'low';
       document.getElementById('dora-df').textContent = `${dora.dfPerDay.toFixed(2)} / day`;
       document.getElementById('dora-df-sub').textContent = `${dora.okCount} successful deploys`;
-      setTier('dora-df-tier', dora.dfPerDay >= 1 ? 'elite' : dora.dfPerDay >= 0.14 ? 'high' : dora.dfPerDay >= 0.03 ? 'medium' : 'low');
+      setTier('dora-df-tier', dfTier);
 
       // DORA 2: Lead Time for Changes
       document.getElementById('dora-lt').textContent = formatMsHuman(dora.medianLtMs);
       const ltHours = (dora.medianLtMs || 0) / 3600000;
-      setTier('dora-lt-tier', ltHours < 24 ? 'elite' : ltHours < 168 ? 'high' : ltHours < 720 ? 'medium' : 'low');
+      const ltTier = ltHours < 24 ? 'elite' : ltHours < 168 ? 'high' : ltHours < 720 ? 'medium' : 'low';
+      setTier('dora-lt-tier', ltTier);
 
       // DORA 3: Change Failure Rate
       document.getElementById('dora-cfr').textContent = dora.completed ? `${dora.cfr.toFixed(1)}%` : 'N/A';
       document.getElementById('dora-cfr-sub').textContent = `${dora.failCount} of ${dora.completed} failed`;
-      setTier('dora-cfr-tier', dora.cfr <= 15 ? 'elite' : dora.cfr <= 30 ? 'high' : dora.cfr <= 45 ? 'medium' : 'low');
+      const cfrTier = dora.cfr <= 15 ? 'elite' : dora.cfr <= 30 ? 'high' : dora.cfr <= 45 ? 'medium' : 'low';
+      setTier('dora-cfr-tier', cfrTier);
 
       // DORA 4: MTTR
       document.getElementById('dora-mttr').textContent = dora.mttrMs ? formatMsHuman(dora.mttrMs) : '0m';
       const mttrHrs = dora.mttrMs / 3600000;
-      setTier('dora-mttr-tier', mttrHrs < 1 ? 'elite' : mttrHrs < 24 ? 'high' : mttrHrs < 168 ? 'medium' : 'low');
+      const mttrTier = mttrHrs < 1 ? 'elite' : mttrHrs < 24 ? 'high' : mttrHrs < 168 ? 'medium' : 'low';
+      setTier('dora-mttr-tier', mttrTier);
 
       const scopeLabel = document.getElementById('global-workflow').value === 'all' ? 'Continuous Deployment (Azure Web App)' : document.getElementById('global-workflow').value;
       lastDoraBreakdown = {
         df: {
           title: 'Deployment Frequency — Calculation Breakdown',
           desc: 'Measures how frequently code is successfully deployed to production.',
-          formula: `${dora.okCount} successful deploys ÷ ${dora.spanDays.toFixed(1)} days = ${dora.dfPerDay.toFixed(2)} deploys/day`,
-          scope: `${scopeLabel} (${dora.okCount} green runs across ${dora.spanDays.toFixed(1)} days)`,
-          benchmark: 'Elite: >= 1/day | High: >= 1/week | Medium: >= 1/month | Low: < 1/month'
+          formula: `${dora.okCount} successful deploys ÷ ${dora.spanDays.toFixed(1)} days (${dora.firstDate} – ${dora.lastDate}) = ${dora.dfPerDay.toFixed(2)} deploys/day`,
+          scope: `${scopeLabel} (${dora.okCount} green runs)`,
+          currentTier: dfTier,
+          tiers: [
+            { tier: 'elite', threshold: '>= 1 deploy / day' },
+            { tier: 'high', threshold: '>= 1 deploy / week (0.14/day)' },
+            { tier: 'medium', threshold: '>= 1 deploy / month (0.03/day)' },
+            { tier: 'low', threshold: '< 1 deploy / month' }
+          ]
         },
         lt: {
           title: 'Lead Time for Changes — Calculation Breakdown',
           desc: 'Measures the median elapsed time from commit timestamp to successful deployment completion.',
-          formula: `Median(${dora.leadTimesCount} deploys) = ${formatMsHuman(dora.medianLtMs)}\nMin: ${formatMsHuman(dora.minLtMs)} | Max: ${formatMsHuman(dora.maxLtMs)}`,
-          scope: `${scopeLabel} (${dora.leadTimesCount} completed deploys measured)`,
-          benchmark: 'Elite: < 1 day | High: < 1 week | Medium: < 1 month | Low: >= 1 month'
+          formula: `Median across ${dora.leadTimesCount} completed deploys = ${formatMsHuman(dora.medianLtMs)}`,
+          minMax: { min: formatMsHuman(dora.minLtMs), median: formatMsHuman(dora.medianLtMs), max: formatMsHuman(dora.maxLtMs) },
+          scope: `${scopeLabel} (${dora.leadTimesCount} deploys measured)`,
+          currentTier: ltTier,
+          tiers: [
+            { tier: 'elite', threshold: '< 1 day' },
+            { tier: 'high', threshold: '1 day – 1 week' },
+            { tier: 'medium', threshold: '1 week – 1 month' },
+            { tier: 'low', threshold: '>= 1 month' }
+          ]
         },
         cfr: {
           title: 'Change Failure Rate — Calculation Breakdown',
           desc: 'Measures the percentage of deployments that result in a failure.',
           formula: `${dora.failCount} failed ÷ ${dora.completed} completed deploys × 100 = ${dora.completed ? dora.cfr.toFixed(1) : '0.0'}%`,
           scope: `${scopeLabel} (${dora.okCount} succeeded, ${dora.failCount} failed)`,
-          benchmark: 'Elite: <= 15% | High: <= 30% | Medium: <= 45% | Low: > 45%'
+          currentTier: cfrTier,
+          tiers: [
+            { tier: 'elite', threshold: '0% – 15%' },
+            { tier: 'high', threshold: '16% – 30%' },
+            { tier: 'medium', threshold: '31% – 45%' },
+            { tier: 'low', threshold: '> 45%' }
+          ]
         },
         mttr: {
           title: 'Mean Time to Recovery — Calculation Breakdown',
           desc: 'Measures the average time required to restore service after a failed deployment.',
           formula: dora.mttrMs ? `Average(failure → next green deploy) = ${formatMsHuman(dora.mttrMs)}` : '0 failed deployments requiring recovery in selected range (0m)',
           scope: `${scopeLabel}`,
-          benchmark: 'Elite: < 1 hour | High: < 1 day | Medium: < 1 week | Low: >= 1 week'
+          currentTier: mttrTier,
+          tiers: [
+            { tier: 'elite', threshold: '< 1 hour' },
+            { tier: 'high', threshold: '< 1 day' },
+            { tier: 'medium', threshold: '< 1 week' },
+            { tier: 'low', threshold: '>= 1 week' }
+          ]
         }
       };
 
