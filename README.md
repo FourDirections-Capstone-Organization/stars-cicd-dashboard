@@ -13,11 +13,13 @@ This dashboard aggregates workflow runs from the main `STARS` repository (up to 
 - **Continuous Integration (`CI`):** Automated builds and checks for the **.NET 9 Backend**, **React + Vite Frontend**, and **Docker Images** on pushes and pull requests.
 - **Continuous Deployment (`Build and deploy ASP.Net Core app to Azure Web App - STARS`):** Automated build, unit testing (`dotnet test`), artifact publishing, and deployment to Azure Web App.
 
-### Dashboard Features
+### Dashboard Views & Features
 
-- **CI/CD & DORA-Style KPI Cards:** Total pipeline runs, success rate, change failure rate, Azure CD deployment count, average execution duration, and Mean Time to Recovery (MTTR).
-- **Interactive Charts:** Daily Passed vs. Failed runs trend, execution duration trend, workflow distribution, and top active branches.
-- **Search, Filters & Pagination:** Search by commit, run number, branch, or actor; filter by workflow, branch, and status; and browse all runs with configurable pagination (`15 / 25 / 50` per page).
+- **Overview (`CI/CD Observability`):** Color-coded KPI tiles (Total Runs, Active Branches, Success Rate, Avg Duration, CD Deployments, MTTR) paired with stepped run trends, outcome doughnut, min/max/avg duration chart, and contributor activity.
+- **Pipeline Runs:** Full paginated history (`15 / 25 / 50` per page) with search and workflow/branch/status/time-range filters.
+- **Deployments (CD):** Dedicated Azure Web App Continuous Deployment trends and duration tracking.
+- **Failures & MTTR:** Breakdown of failed runs by pipeline, Change Failure Rate trend, and recent failures log.
+- **Branches & Actors:** Top active branches, contributor run counts, and trigger event distribution.
 - **Direct Traceability:** Each run number links directly to the corresponding GitHub Actions execution log.
 
 ## How It Works

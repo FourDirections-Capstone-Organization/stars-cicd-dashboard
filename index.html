@@ -3,165 +3,430 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>STARS — CI/CD Pipeline Dashboard</title>
+  <title>STARS — CI/CD Observability</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
   <style>
     :root {
-      --bg: #0b0f17;
-      --surface: #131924;
-      --surface-alt: #1a2232;
-      --border: #263145;
-      --text: #e6edf3;
-      --muted: #8b9bb4;
+      --bg: #0b0c10;
+      --sidebar: #111217;
+      --panel: #14161b;
+      --panel-alt: #1a1d24;
+      --border: #262930;
+      --text: #e6e9ef;
+      --muted: #8e95a2;
+      --blue-tile: #0038e6;
+      --amber-tile: #a87424;
       --green: #3fb950;
-      --green-bg: rgba(63, 185, 80, 0.14);
-      --red: #f85149;
-      --red-bg: rgba(248, 81, 73, 0.14);
-      --yellow: #d29922;
-      --yellow-bg: rgba(210, 153, 34, 0.14);
-      --blue: #58a6ff;
-      --purple: #a371f7;
+      --red: #e05347;
+      --yellow: #e3a73b;
+      --accent: #3b82f6;
     }
     * { box-sizing: border-box; }
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      margin: 0;
       background: var(--bg);
       color: var(--text);
-      margin: 0;
-      padding: 28px 20px 48px;
-      line-height: 1.5;
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 13.5px;
+      line-height: 1.45;
     }
-    .container { max-width: 1240px; margin: 0 auto; }
-    header {
+
+    .app-shell {
       display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: flex-end;
-      gap: 16px;
-      margin-bottom: 24px;
-      padding-bottom: 16px;
-      border-bottom: 1px solid var(--border);
+      min-height: 100vh;
     }
-    h1 { margin: 0 0 4px 0; font-size: 24px; font-weight: 700; letter-spacing: -0.01em; }
-    .subtitle { color: var(--muted); font-size: 13.5px; }
-    .subtitle a { color: var(--blue); text-decoration: none; }
-    .subtitle a:hover { text-decoration: underline; }
-    .header-actions a {
-      display: inline-block;
-      padding: 8px 14px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      color: var(--text);
-      text-decoration: none;
+
+    /* Left Sidebar */
+    .sidebar {
+      width: 220px;
+      flex-shrink: 0;
+      background: var(--sidebar);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 14px 10px;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 10px 16px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 12px;
+    }
+    .brand-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      background: linear-gradient(135deg, #ff6b2b, #f59e0b);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      color: #fff;
+      font-size: 14px;
+      flex-shrink: 0;
+    }
+    .brand-text {
+      font-weight: 700;
+      font-size: 14px;
+      letter-spacing: -0.01em;
+    }
+    .brand-sub {
+      display: block;
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 400;
+    }
+    .nav-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .nav-label {
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      padding: 8px 10px 4px;
+      font-weight: 600;
+    }
+    .nav-btn {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      padding: 9px 10px;
+      border-radius: 6px;
       font-size: 13px;
       font-weight: 500;
-    }
-    .header-actions a:hover { border-color: var(--blue); }
-
-    .stats {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-      gap: 14px;
-      margin-bottom: 22px;
-    }
-    .stat {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 16px 18px;
-    }
-    .stat-label {
-      font-size: 11.5px;
-      color: var(--muted);
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      font-weight: 600;
-    }
-    .stat-value { font-size: 26px; font-weight: 700; margin-top: 6px; }
-    .stat-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
-
-    .charts-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 16px;
-      margin-bottom: 24px;
-    }
-    @media (max-width: 900px) {
-      .charts-grid { grid-template-columns: 1fr; }
-    }
-    .chart-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 18px;
-    }
-    .chart-title {
-      font-size: 14px;
-      font-weight: 600;
-      margin: 0 0 4px 0;
-    }
-    .chart-desc {
-      font-size: 12px;
-      color: var(--muted);
-      margin: 0 0 14px 0;
-    }
-    .chart-box {
+      cursor: pointer;
+      text-align: left;
       position: relative;
-      height: 240px;
-      width: 100%;
+      transition: background 0.15s, color 0.15s;
     }
+    .nav-btn:hover {
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text);
+    }
+    .nav-btn.active {
+      background: rgba(59, 130, 246, 0.14);
+      color: #fff;
+      font-weight: 600;
+    }
+    .nav-btn.active::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 6px;
+      bottom: 6px;
+      width: 3px;
+      background: var(--accent);
+      border-radius: 0 3px 3px 0;
+    }
+    .nav-btn svg {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+      opacity: 0.9;
+    }
+    .sidebar-footer {
+      border-top: 1px solid var(--border);
+      padding-top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .ext-link {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--muted);
+      text-decoration: none;
+      padding: 8px 10px;
+      border-radius: 6px;
+      font-size: 12.5px;
+    }
+    .ext-link:hover {
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text);
+    }
+    .ext-link svg { width: 15px; height: 15px; flex-shrink: 0; }
 
-    .section-header {
+    /* Main Content */
+    .main {
+      flex: 1;
+      min-width: 0;
+      padding: 18px 24px 40px;
+    }
+    .topbar {
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
       gap: 12px;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
     }
-    .section-title { font-size: 16px; font-weight: 600; margin: 0; }
+    .title-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .title-row h1 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+    }
+    .topbar-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .sync-text {
+      font-size: 12px;
+      color: var(--muted);
+      margin-right: 4px;
+    }
+    .control-select, .icon-btn {
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 6px 10px;
+      font-size: 12.5px;
+      cursor: pointer;
+    }
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .icon-btn:hover, .control-select:hover { border-color: #3d434f; }
 
-    .filters {
+    .tags-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+    .tag {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 4px;
+      background: rgba(168, 116, 36, 0.22);
+      color: #e6b86a;
+      border: 1px solid rgba(168, 116, 36, 0.45);
+      font-weight: 500;
+    }
+    .desc-line {
+      color: var(--muted);
+      font-size: 13px;
+      margin: 0 0 14px 0;
+    }
+
+    /* Variable Pills Bar (Grafana-style) */
+    .vars-bar {
       display: flex;
       flex-wrap: wrap;
       gap: 10px;
-      margin-bottom: 14px;
+      margin-bottom: 16px;
       align-items: center;
     }
-    input[type="search"], select {
-      background: var(--surface);
+    .var-pill {
+      display: inline-flex;
+      align-items: center;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      overflow: hidden;
+      font-size: 12.5px;
+    }
+    .var-key {
+      padding: 5px 10px;
+      color: #7eb2ff;
+      background: var(--panel-alt);
+      border-right: 1px solid var(--border);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+    }
+    .var-val {
+      padding: 5px 10px;
+      color: var(--text);
+    }
+    .var-pill select {
+      background: transparent;
+      color: var(--text);
+      border: none;
+      padding: 5px 10px;
+      font-size: 12.5px;
+      outline: none;
+      cursor: pointer;
+    }
+    .var-pill select option { background: var(--panel); color: var(--text); }
+
+    /* Bento Grid (Overview) */
+    .bento {
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .tiles-col {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+    .tile {
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      padding: 10px 12px 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 112px;
+    }
+    .tile-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 8px;
+    }
+    .info-dot {
+      font-size: 11px;
+      color: var(--muted);
+      cursor: help;
+    }
+    .tile-body {
+      flex: 1;
+      border-radius: 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 12px 8px;
+      text-align: center;
+    }
+    .tile-blue .tile-body { background: var(--blue-tile); }
+    .tile-amber .tile-body { background: var(--amber-tile); }
+    .tile-num {
+      font-size: 26px;
+      font-weight: 700;
+      color: #fff;
+      line-height: 1.15;
+    }
+    .tile-unit {
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.85);
+      margin-top: 2px;
+    }
+
+    .charts-col {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 12px;
+    }
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+    }
+    .panel-title {
+      font-size: 12.5px;
+      font-weight: 600;
+      margin: 0 0 10px 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .chart-wrap {
+      position: relative;
+      height: 175px;
+      width: 100%;
+    }
+    .doughnut-wrap {
+      position: relative;
+      height: 175px;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .doughnut-center {
+      position: absolute;
+      top: 44%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      text-align: center;
+      pointer-events: none;
+    }
+    .doughnut-center .dc-val { font-size: 20px; font-weight: 700; color: #fff; display: block; }
+    .doughnut-center .dc-lbl { font-size: 11px; color: var(--muted); }
+
+    /* Secondary View Grids */
+    .two-col {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .chart-tall { position: relative; height: 240px; width: 100%; }
+
+    /* Table & Filters */
+    .filters-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+      align-items: center;
+    }
+    input[type="search"], .filter-select {
+      background: var(--panel);
       color: var(--text);
       border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 8px 12px;
+      border-radius: 5px;
+      padding: 7px 11px;
       font-size: 13px;
       outline: none;
     }
     input[type="search"] { min-width: 240px; flex: 1 1 240px; max-width: 340px; }
-    input[type="search"]:focus, select:focus { border-color: var(--blue); }
+    input[type="search"]:focus, .filter-select:focus { border-color: var(--accent); }
 
     .table-wrap {
       overflow-x: auto;
-      background: var(--surface);
+      background: var(--panel);
       border: 1px solid var(--border);
-      border-radius: 10px;
+      border-radius: 6px;
     }
-    table { width: 100%; border-collapse: collapse; min-width: 820px; }
-    th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid #1e2738; font-size: 13.5px; vertical-align: middle; }
-    th { background: var(--surface-alt); color: var(--muted); font-weight: 600; font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.04em; }
+    table { width: 100%; border-collapse: collapse; min-width: 800px; }
+    th, td { text-align: left; padding: 10px 13px; border-bottom: 1px solid #1e2128; font-size: 13px; vertical-align: middle; }
+    th { background: var(--panel-alt); color: var(--muted); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; }
     tr:last-child td { border-bottom: none; }
     tr:hover td { background: rgba(255, 255, 255, 0.02); }
-    .run-link { color: var(--blue); text-decoration: none; font-weight: 600; }
+    .run-link { color: #60a5fa; text-decoration: none; font-weight: 600; }
     .run-link:hover { text-decoration: underline; }
     .wf-name { font-weight: 600; display: block; }
-    .commit-title { color: var(--muted); font-size: 12px; display: block; max-width: 340px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    code { background: #1e2738; padding: 2px 7px; border-radius: 4px; font-size: 12px; }
-    .badge { padding: 3px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 600; display: inline-block; }
-    .success { background: var(--green-bg); color: var(--green); }
-    .failure { background: var(--red-bg); color: var(--red); }
-    .other { background: var(--yellow-bg); color: var(--yellow); }
-    .empty { text-align: center; padding: 32px; color: var(--muted); }
+    .commit-title { color: var(--muted); font-size: 12px; display: block; max-width: 330px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    code { background: #1f242e; padding: 2px 6px; border-radius: 4px; font-size: 12px; }
+    .badge { padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 600; display: inline-block; }
+    .success { background: rgba(63, 185, 80, 0.16); color: var(--green); }
+    .failure { background: rgba(224, 83, 71, 0.16); color: var(--red); }
+    .other { background: rgba(227, 167, 59, 0.16); color: var(--yellow); }
+    .empty { text-align: center; padding: 28px; color: var(--muted); }
 
     .pagination {
       display: flex;
@@ -169,154 +434,382 @@
       justify-content: space-between;
       align-items: center;
       gap: 12px;
-      margin-top: 14px;
-      font-size: 13px;
+      margin-top: 12px;
+      font-size: 12.5px;
       color: var(--muted);
     }
-    .page-controls {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      align-items: center;
-    }
+    .page-controls { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
     .page-btn {
-      background: var(--surface);
+      background: var(--panel);
       color: var(--text);
       border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 6px 11px;
-      font-size: 13px;
+      border-radius: 5px;
+      padding: 5px 10px;
+      font-size: 12.5px;
       cursor: pointer;
     }
-    .page-btn:hover:not(:disabled) { border-color: var(--blue); }
-    .page-btn.active { background: var(--blue); color: #0b0f17; border-color: var(--blue); font-weight: 700; }
+    .page-btn:hover:not(:disabled) { border-color: var(--accent); }
+    .page-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 600; }
     .page-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .view-section { display: none; }
+    .view-section.active { display: block; }
+
+    @media (max-width: 1080px) {
+      .bento { grid-template-columns: 1fr; }
+      .charts-col { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 780px) {
+      .app-shell { flex-direction: column; }
+      .sidebar {
+        width: 100%;
+        height: auto;
+        position: static;
+        flex-direction: row;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .brand { border-bottom: none; margin-bottom: 0; padding: 4px 8px; }
+      .nav-label, .sidebar-footer { display: none; }
+      .nav-group { flex-direction: row; flex-wrap: wrap; }
+      .nav-btn { width: auto; padding: 7px 10px; }
+      .nav-btn.active::before { display: none; }
+      .two-col { grid-template-columns: 1fr; }
+    }
   </style>
 </head>
 <body>
-  <div class="container">
-    <header>
+  <div class="app-shell">
+    <!-- Left Sidebar Navigation -->
+    <aside class="sidebar">
       <div>
-        <h1>STARS — CI/CD Pipeline Dashboard</h1>
-        <div class="subtitle" id="updated">
-          Source: <a href="https://github.com/FourDirections-Capstone-Organization/STARS" target="_blank" rel="noopener">FourDirections-Capstone-Organization/STARS</a> &bull; Loading pipeline history...
+        <div class="brand">
+          <div class="brand-icon">S</div>
+          <div class="brand-text">
+            STARS CI/CD
+            <span class="brand-sub">Observability</span>
+          </div>
+        </div>
+
+        <div class="nav-label">Dashboards</div>
+        <nav class="nav-group" aria-label="Dashboard views">
+          <button class="nav-btn active" data-tab="overview">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+            Overview
+          </button>
+          <button class="nav-btn" data-tab="runs">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+            Pipeline Runs
+          </button>
+          <button class="nav-btn" data-tab="deployments">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+            Deployments (CD)
+          </button>
+          <button class="nav-btn" data-tab="failures">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            Failures &amp; MTTR
+          </button>
+          <button class="nav-btn" data-tab="branches">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="6" y1="3" x2="6" y2="15"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/></svg>
+            Branches &amp; Actors
+          </button>
+        </nav>
+      </div>
+
+      <div class="sidebar-footer">
+        <a class="ext-link" href="https://github.com/FourDirections-Capstone-Organization/STARS" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg>
+          STARS Repository
+        </a>
+        <a class="ext-link" href="https://github.com/FourDirections-Capstone-Organization/STARS/actions" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+          GitHub Actions
+        </a>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="main">
+      <div class="topbar">
+        <div class="title-row">
+          <h1>CI/CD Observability</h1>
+        </div>
+        <div class="topbar-controls">
+          <span class="sync-text" id="sync-status">Loading...</span>
+          <select id="time-range" class="control-select" aria-label="Time range">
+            <option value="all">All Time</option>
+            <option value="7">Last 7 days</option>
+            <option value="14">Last 14 days</option>
+            <option value="30" selected>Last 30 days</option>
+            <option value="90">Last 90 days</option>
+          </select>
+          <button id="refresh-btn" class="icon-btn" title="Reload pipeline data">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+            Refresh
+          </button>
         </div>
       </div>
-      <div class="header-actions">
-        <a href="https://github.com/FourDirections-Capstone-Organization/STARS/actions" target="_blank" rel="noopener">Open GitHub Actions &rarr;</a>
-      </div>
-    </header>
 
-    <div class="stats">
-      <div class="stat">
-        <div class="stat-label">Total Pipeline Runs</div>
-        <div class="stat-value" id="total">-</div>
-        <div class="stat-sub" id="total-sub">Across all workflows</div>
+      <div class="tags-row">
+        <span class="tag">github-actions</span>
+        <span class="tag">cicd</span>
+        <span class="tag">azure-web-app</span>
       </div>
-      <div class="stat">
-        <div class="stat-label">Success Rate</div>
-        <div class="stat-value" style="color:var(--green)" id="rate">-</div>
-        <div class="stat-sub" id="pass-fail-sub">- passed &bull; - failed</div>
-      </div>
-      <div class="stat">
-        <div class="stat-label">Change Failure Rate</div>
-        <div class="stat-value" style="color:var(--red)" id="cfr">-</div>
-        <div class="stat-sub">Failed / completed runs</div>
-      </div>
-      <div class="stat">
-        <div class="stat-label">Deployment Runs (CD)</div>
-        <div class="stat-value" style="color:var(--blue)" id="cd-count">-</div>
-        <div class="stat-sub" id="cd-sub">Azure Web App deploys</div>
-      </div>
-      <div class="stat">
-        <div class="stat-label">Avg Duration / MTTR</div>
-        <div class="stat-value" id="avg-duration">-</div>
-        <div class="stat-sub" id="mttr-sub">MTTR: -</div>
-      </div>
-    </div>
+      <p class="desc-line">Dashboard displaying live Continuous Integration &amp; Continuous Deployment metrics for the STARS Capstone Project.</p>
 
-    <div class="charts-grid">
-      <div class="chart-card">
-        <h3 class="chart-title">Daily CI/CD Runs (Passed vs Failed)</h3>
-        <p class="chart-desc">Daily execution volume and outcome trend</p>
-        <div class="chart-box"><canvas id="dailyChart"></canvas></div>
+      <div class="vars-bar">
+        <div class="var-pill">
+          <span class="var-key">$repository</span>
+          <span class="var-val">FourDirections-Capstone-Organization/STARS</span>
+        </div>
+        <div class="var-pill">
+          <span class="var-key">$workflow</span>
+          <select id="global-workflow" aria-label="Global workflow filter">
+            <option value="all">All (CI + CD)</option>
+            <option value="Continuous Integration">Continuous Integration</option>
+            <option value="Continuous Deployment">Continuous Deployment</option>
+          </select>
+        </div>
       </div>
-      <div class="chart-card">
-        <h3 class="chart-title">Execution Duration Trend</h3>
-        <p class="chart-desc">Build &amp; deployment duration (seconds) across recent 30 runs</p>
-        <div class="chart-box"><canvas id="durationChart"></canvas></div>
-      </div>
-      <div class="chart-card">
-        <h3 class="chart-title">Workflow Distribution</h3>
-        <p class="chart-desc">Breakdown of runs by CI/CD workflow</p>
-        <div class="chart-box"><canvas id="workflowChart"></canvas></div>
-      </div>
-      <div class="chart-card">
-        <h3 class="chart-title">Top Active Branches</h3>
-        <p class="chart-desc">Most frequently built &amp; deployed branches</p>
-        <div class="chart-box"><canvas id="branchChart"></canvas></div>
-      </div>
-    </div>
 
-    <div class="section-header">
-      <h2 class="section-title">Pipeline Run History</h2>
-    </div>
+      <!-- TAB 1: OVERVIEW -->
+      <section id="tab-overview" class="view-section active">
+        <div class="bento">
+          <!-- Left 2x3 Colored KPI Tiles -->
+          <div class="tiles-col">
+            <div class="tile tile-blue">
+              <div class="tile-header"><span># Pipeline Runs</span><span class="info-dot" title="Total CI/CD runs in selected range">&#9432;</span></div>
+              <div class="tile-body">
+                <div class="tile-num" id="kpi-total">-</div>
+                <div class="tile-unit">runs</div>
+              </div>
+            </div>
+            <div class="tile tile-blue">
+              <div class="tile-header"><span># Active Branches</span><span class="info-dot" title="Distinct branches built or deployed">&#9432;</span></div>
+              <div class="tile-body">
+                <div class="tile-num" id="kpi-branches">-</div>
+                <div class="tile-unit">branches</div>
+              </div>
+            </div>
+            <div class="tile tile-amber">
+              <div class="tile-header"><span>Success Rate</span><span class="info-dot" title="Percentage of completed runs that passed">&#9432;</span></div>
+              <div class="tile-body">
+                <div class="tile-num" id="kpi-rate">-</div>
+                <div class="tile-unit" id="kpi-rate-sub">- passed</div>
+              </div>
+            </div>
+            <div class="tile tile-amber">
+              <div class="tile-header"><span>Avg Duration</span><span class="info-dot" title="Mean pipeline execution time">&#9432;</span></div>
+              <div class="tile-body">
+                <div class="tile-num" id="kpi-dur">-</div>
+                <div class="tile-unit">per run</div>
+              </div>
+            </div>
+            <div class="tile tile-amber">
+              <div class="tile-header"><span>CD Deployments</span><span class="info-dot" title="Azure Web App deployment runs">&#9432;</span></div>
+              <div class="tile-body">
+                <div class="tile-num" id="kpi-cd">-</div>
+                <div class="tile-unit" id="kpi-cd-sub">- succeeded</div>
+              </div>
+            </div>
+            <div class="tile tile-amber">
+              <div class="tile-header"><span>Mean Time to Recovery</span><span class="info-dot" title="Average time from a failure to the next passing run">&#9432;</span></div>
+              <div class="tile-body">
+                <div class="tile-num" id="kpi-mttr">-</div>
+                <div class="tile-unit">MTTR</div>
+              </div>
+            </div>
+          </div>
 
-    <div class="filters">
-      <input type="search" id="search-input" placeholder="Search commit, run #, branch, or actor..." aria-label="Search runs" />
-      <select id="workflow-filter" aria-label="Filter by workflow">
-        <option value="all">All Workflows</option>
-      </select>
-      <select id="branch-filter" aria-label="Filter by branch">
-        <option value="all">All Branches</option>
-      </select>
-      <select id="status-filter" aria-label="Filter by status">
-        <option value="all">All Statuses</option>
-        <option value="success">Passed (Success)</option>
-        <option value="failure">Failed</option>
-        <option value="cancelled">Cancelled</option>
-      </select>
-      <select id="page-size" aria-label="Rows per page">
-        <option value="15">15 / page</option>
-        <option value="25">25 / page</option>
-        <option value="50">50 / page</option>
-      </select>
-    </div>
+          <!-- Right 2x2 Charts -->
+          <div class="charts-col">
+            <div class="panel">
+              <div class="panel-title"><span># Pipeline Runs Over Time</span></div>
+              <div class="chart-wrap"><canvas id="overviewTrendChart"></canvas></div>
+            </div>
+            <div class="panel">
+              <div class="panel-title"><span># Run Outcomes</span></div>
+              <div class="doughnut-wrap">
+                <canvas id="overviewOutcomeChart"></canvas>
+                <div class="doughnut-center">
+                  <span class="dc-val" id="doughnut-total">-</span>
+                  <span class="dc-lbl">total</span>
+                </div>
+              </div>
+            </div>
+            <div class="panel">
+              <div class="panel-title"><span>Execution Duration (min / max / avg)</span></div>
+              <div class="chart-wrap"><canvas id="overviewDurChart"></canvas></div>
+            </div>
+            <div class="panel">
+              <div class="panel-title"><span># Active Contributors</span></div>
+              <div class="chart-wrap"><canvas id="overviewContribChart"></canvas></div>
+            </div>
+          </div>
+        </div>
 
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>Run</th>
-            <th>Workflow / Commit</th>
-            <th>Branch</th>
-            <th>Trigger</th>
-            <th>Actor</th>
-            <th>Duration</th>
-            <th>Status</th>
-            <th>Timestamp</th>
-          </tr>
-        </thead>
-        <tbody id="runs">
-          <tr><td colspan="8" class="empty">Loading workflow runs...</td></tr>
-        </tbody>
-      </table>
-    </div>
+        <!-- Quick Latest Runs Preview -->
+        <div class="panel">
+          <div class="panel-title">
+            <span>Latest Pipeline Runs</span>
+            <button class="icon-btn" onclick="switchTab('runs')">View All Runs &rarr;</button>
+          </div>
+          <div class="table-wrap" style="border:none;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Run</th>
+                  <th>Pipeline / Commit</th>
+                  <th>Branch</th>
+                  <th>Duration</th>
+                  <th>Status</th>
+                  <th>Timestamp</th>
+                </tr>
+              </thead>
+              <tbody id="overview-recent-runs"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
 
-    <div class="pagination">
-      <div id="page-info">Showing 0–0 of 0 runs</div>
-      <div class="page-controls" id="page-controls"></div>
-    </div>
+      <!-- TAB 2: ALL PIPELINE RUNS (WITH PAGINATION) -->
+      <section id="tab-runs" class="view-section">
+        <div class="filters-bar">
+          <input type="search" id="search-input" placeholder="Search commit, run #, branch, or actor..." />
+          <select id="branch-filter" class="filter-select"><option value="all">All Branches</option></select>
+          <select id="status-filter" class="filter-select">
+            <option value="all">All Statuses</option>
+            <option value="success">Passed (Success)</option>
+            <option value="failure">Failed</option>
+            <option value="cancelled">Cancelled</option>
+          </select>
+          <select id="page-size" class="filter-select">
+            <option value="15">15 / page</option>
+            <option value="25">25 / page</option>
+            <option value="50">50 / page</option>
+          </select>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Run</th>
+                <th>Pipeline / Commit</th>
+                <th>Branch</th>
+                <th>Trigger</th>
+                <th>Actor</th>
+                <th>Duration</th>
+                <th>Status</th>
+                <th>Timestamp</th>
+              </tr>
+            </thead>
+            <tbody id="runs-tbody"></tbody>
+          </table>
+        </div>
+
+        <div class="pagination">
+          <div id="page-info">Showing 0–0 of 0 runs</div>
+          <div class="page-controls" id="page-controls"></div>
+        </div>
+      </section>
+
+      <!-- TAB 3: DEPLOYMENTS (CD) -->
+      <section id="tab-deployments" class="view-section">
+        <div class="two-col">
+          <div class="panel">
+            <div class="panel-title"><span>Azure Web App Deployments Over Time</span></div>
+            <div class="chart-tall"><canvas id="cdTrendChart"></canvas></div>
+          </div>
+          <div class="panel">
+            <div class="panel-title"><span>Deployment Duration (Recent 25 Deploys)</span></div>
+            <div class="chart-tall"><canvas id="cdDurChart"></canvas></div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-title"><span>Recent Continuous Deployment Runs</span></div>
+          <div class="table-wrap" style="border:none;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Run</th>
+                  <th>Commit</th>
+                  <th>Branch</th>
+                  <th>Actor</th>
+                  <th>Duration</th>
+                  <th>Status</th>
+                  <th>Timestamp</th>
+                </tr>
+              </thead>
+              <tbody id="cd-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: FAILURES & MTTR -->
+      <section id="tab-failures" class="view-section">
+        <div class="two-col">
+          <div class="panel">
+            <div class="panel-title"><span>Failures by Pipeline</span></div>
+            <div class="chart-tall"><canvas id="failByWfChart"></canvas></div>
+          </div>
+          <div class="panel">
+            <div class="panel-title"><span>Change Failure Rate (%)</span></div>
+            <div class="chart-tall"><canvas id="cfrTrendChart"></canvas></div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-title"><span>Recent Failed Runs</span></div>
+          <div class="table-wrap" style="border:none;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Run</th>
+                  <th>Pipeline / Commit</th>
+                  <th>Branch</th>
+                  <th>Actor</th>
+                  <th>Duration</th>
+                  <th>Timestamp</th>
+                </tr>
+              </thead>
+              <tbody id="failures-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 5: BRANCHES & ACTORS -->
+      <section id="tab-branches" class="view-section">
+        <div class="two-col">
+          <div class="panel">
+            <div class="panel-title"><span>Top Active Branches</span></div>
+            <div class="chart-tall"><canvas id="branchBarChart"></canvas></div>
+          </div>
+          <div class="panel">
+            <div class="panel-title"><span>Runs by Contributor (Actor)</span></div>
+            <div class="chart-tall"><canvas id="actorBarChart"></canvas></div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-title"><span>Trigger Events Breakdown</span></div>
+          <div class="chart-tall" style="height:200px;"><canvas id="triggerChart"></canvas></div>
+        </div>
+      </section>
+    </main>
   </div>
 
   <script>
     let allRuns = [];
-    let filteredRuns = [];
+    let scopedRuns = [];
+    let tableRuns = [];
     let currentPage = 1;
-    let charts = {};
+    let activeTab = 'overview';
+    const charts = {};
 
-    Chart.defaults.color = '#8b9bb4';
-    Chart.defaults.borderColor = '#263145';
+    Chart.defaults.color = '#8e95a2';
+    Chart.defaults.borderColor = '#262930';
+    Chart.defaults.font.size = 11;
 
     function getDurationSec(r) {
       const start = r.run_started_at || r.created_at;
@@ -349,14 +842,12 @@
     }
 
     function computeMTTR(runs) {
-      // Group by workflow name, sort ascending by created_at, measure failure -> next success
       const byWf = {};
       [...runs].sort((a, b) => new Date(a.created_at) - new Date(b.created_at)).forEach(r => {
         const key = r.name || 'default';
         if (!byWf[key]) byWf[key] = [];
         byWf[key].push(r);
       });
-
       const recoveries = [];
       Object.values(byWf).forEach(list => {
         let failTime = null;
@@ -370,292 +861,424 @@
           }
         });
       });
-
-      if (!recoveries.length) return 'No failures';
-      const avg = recoveries.reduce((a, b) => a + b, 0) / recoveries.length;
-      return formatMinutes(avg);
+      if (!recoveries.length) return '0m';
+      return formatMinutes(recoveries.reduce((a, b) => a + b, 0) / recoveries.length);
     }
 
-    function updateCardsAndCharts(runs) {
+    function makeChart(id, config) {
+      if (charts[id]) charts[id].destroy();
+      const ctx = document.getElementById(id);
+      if (ctx) charts[id] = new Chart(ctx, config);
+    }
+
+    function getScopedRuns() {
+      const daysVal = document.getElementById('time-range').value;
+      const wfVal = document.getElementById('global-workflow').value;
+      const cutoff = daysVal === 'all' ? 0 : Date.now() - parseInt(daysVal, 10) * 86400000;
+
+      return allRuns.filter(r => {
+        if (cutoff && new Date(r.created_at).getTime() < cutoff) return false;
+        if (wfVal !== 'all' && r.name !== wfVal) return false;
+        return true;
+      });
+    }
+
+    function renderOverview() {
+      const runs = scopedRuns;
       const passed = runs.filter(r => r.conclusion === 'success').length;
       const failed = runs.filter(r => r.conclusion === 'failure').length;
+      const other = runs.length - passed - failed;
       const completed = passed + failed;
-      const successRate = completed ? Math.round((passed / completed) * 100) : 0;
-      const cfr = completed ? Math.round((failed / completed) * 100) : 0;
+      const rate = completed ? ((passed / completed) * 100).toFixed(1) + '%' : 'N/A';
 
-      const cdRuns = runs.filter(r => {
-        const n = (r.name || '').toLowerCase();
-        return n === 'continuous deployment' || n.includes('deploy') || n.includes('azure');
-      });
-      const cdSuccess = cdRuns.filter(r => r.conclusion === 'success').length;
-
+      const branches = new Set(runs.map(r => r.head_branch).filter(Boolean)).size;
       const durations = runs.map(getDurationSec).filter(s => s !== null);
       const avgSec = durations.length ? Math.round(durations.reduce((a, b) => a + b, 0) / durations.length) : null;
 
-      document.getElementById('total').textContent = runs.length;
-      document.getElementById('total-sub').textContent = `${runs.length} matching runs`;
-      document.getElementById('rate').textContent = completed ? `${successRate}%` : 'N/A';
-      document.getElementById('pass-fail-sub').textContent = `${passed} passed • ${failed} failed`;
-      document.getElementById('cfr').textContent = completed ? `${cfr}%` : 'N/A';
-      document.getElementById('cd-count').textContent = cdRuns.length;
-      document.getElementById('cd-sub').textContent = `${cdSuccess} successful deploys`;
-      document.getElementById('avg-duration').textContent = formatSec(avgSec);
-      document.getElementById('mttr-sub').textContent = `MTTR: ${computeMTTR(runs)}`;
+      const cdRuns = runs.filter(r => r.name === 'Continuous Deployment');
+      const cdOk = cdRuns.filter(r => r.conclusion === 'success').length;
 
-      // 1. Daily Stacked Bar Chart (last 14 active days)
+      document.getElementById('kpi-total').textContent = runs.length;
+      document.getElementById('kpi-branches').textContent = branches;
+      document.getElementById('kpi-rate').textContent = rate;
+      document.getElementById('kpi-rate-sub').textContent = `${passed} passed / ${failed} failed`;
+      document.getElementById('kpi-dur').textContent = formatSec(avgSec);
+      document.getElementById('kpi-cd').textContent = cdRuns.length;
+      document.getElementById('kpi-cd-sub').textContent = `${cdOk} succeeded`;
+      document.getElementById('kpi-mttr').textContent = computeMTTR(runs);
+      document.getElementById('doughnut-total').textContent = runs.length;
+
+      // Daily grouping
       const byDay = {};
       runs.forEach(r => {
-        const day = (r.created_at || '').slice(0, 10);
-        if (!day) return;
-        if (!byDay[day]) byDay[day] = { success: 0, failure: 0, other: 0 };
-        if (r.conclusion === 'success') byDay[day].success++;
-        else if (r.conclusion === 'failure') byDay[day].failure++;
-        else byDay[day].other++;
+        const d = (r.created_at || '').slice(0, 10);
+        if (!d) return;
+        if (!byDay[d]) byDay[d] = { passed: 0, failed: 0, durs: [], actors: new Set() };
+        if (r.conclusion === 'success') byDay[d].passed++;
+        else if (r.conclusion === 'failure') byDay[d].failed++;
+        const dur = getDurationSec(r);
+        if (dur !== null) byDay[d].durs.push(dur);
+        if (r.actor && r.actor.login) byDay[d].actors.add(r.actor.login);
       });
-      const days = Object.keys(byDay).sort().slice(-14);
+      const days = Object.keys(byDay).sort().slice(-20);
 
-      if (charts.daily) charts.daily.destroy();
-      charts.daily = new Chart(document.getElementById('dailyChart'), {
-        type: 'bar',
+      // 1. Stepped Trend Chart
+      makeChart('overviewTrendChart', {
+        type: 'line',
         data: {
-          labels: days,
+          labels: days.map(d => d.slice(5)),
           datasets: [
-            { label: 'Passed', data: days.map(d => byDay[d].success), backgroundColor: '#3fb950', borderRadius: 4 },
-            { label: 'Failed', data: days.map(d => byDay[d].failure), backgroundColor: '#f85149', borderRadius: 4 },
-            { label: 'Other', data: days.map(d => byDay[d].other), backgroundColor: '#d29922', borderRadius: 4 }
+            { label: 'passed', data: days.map(d => byDay[d].passed), borderColor: '#3fb950', stepped: true, tension: 0, pointRadius: 2 },
+            { label: 'failed', data: days.map(d => byDay[d].failed), borderColor: '#e05347', stepped: true, tension: 0, pointRadius: 2 }
           ]
         },
         options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true, ticks: { precision: 0 } } },
-          plugins: { legend: { position: 'bottom' } }
+          responsive: true, maintainAspectRatio: false,
+          scales: { y: { beginAtZero: true, ticks: { precision: 0 } } },
+          plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8 } } }
         }
       });
 
-      // 2. Duration Trend (recent 30 completed runs chronologically)
-      const recentDur = runs
-        .filter(r => getDurationSec(r) !== null)
-        .slice(0, 30)
-        .reverse();
-
-      if (charts.duration) charts.duration.destroy();
-      charts.duration = new Chart(document.getElementById('durationChart'), {
-        type: 'line',
-        data: {
-          labels: recentDur.map(r => `#${r.run_number}`),
-          datasets: [{
-            label: 'Duration (sec)',
-            data: recentDur.map(getDurationSec),
-            borderColor: '#58a6ff',
-            backgroundColor: 'rgba(88, 166, 255, 0.15)',
-            fill: true,
-            tension: 0.3,
-            pointBackgroundColor: recentDur.map(r => r.conclusion === 'success' ? '#3fb950' : '#f85149'),
-            pointRadius: 4
-          }]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          scales: { y: { beginAtZero: true } },
-          plugins: { legend: { display: false } }
-        }
-      });
-
-      // 3. Workflow Distribution Doughnut
-      const wfCounts = {};
-      runs.forEach(r => {
-        const n = r.name || 'Unknown';
-        wfCounts[n] = (wfCounts[n] || 0) + 1;
-      });
-      const wfLabels = Object.keys(wfCounts);
-      const palette = ['#58a6ff', '#3fb950', '#a371f7', '#d29922', '#f85149'];
-
-      if (charts.workflow) charts.workflow.destroy();
-      charts.workflow = new Chart(document.getElementById('workflowChart'), {
+      // 2. Outcome Doughnut
+      makeChart('overviewOutcomeChart', {
         type: 'doughnut',
         data: {
-          labels: wfLabels,
+          labels: ['passed', 'failed', 'other'],
           datasets: [{
-            data: wfLabels.map(l => wfCounts[l]),
-            backgroundColor: wfLabels.map((_, i) => palette[i % palette.length]),
-            borderColor: '#131924',
+            data: [passed, failed, other],
+            backgroundColor: ['#3fb950', '#9f2c27', '#a87424'],
+            borderColor: '#14161b',
             borderWidth: 2
           }]
         },
         options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: { legend: { position: 'bottom' } }
+          responsive: true, maintainAspectRatio: false, cutout: '66%',
+          plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8 } } }
         }
       });
 
-      // 4. Top Active Branches Horizontal Bar
-      const brCounts = {};
-      runs.forEach(r => {
-        const b = r.head_branch || 'unknown';
-        brCounts[b] = (brCounts[b] || 0) + 1;
-      });
-      const topBranches = Object.entries(brCounts).sort((a, b) => b[1] - a[1]).slice(0, 7);
-
-      if (charts.branch) charts.branch.destroy();
-      charts.branch = new Chart(document.getElementById('branchChart'), {
-        type: 'bar',
+      // 3. Min / Max / Avg Duration
+      makeChart('overviewDurChart', {
+        type: 'line',
         data: {
-          labels: topBranches.map(x => x[0]),
+          labels: days.map(d => d.slice(5)),
+          datasets: [
+            { label: 'min (s)', data: days.map(d => byDay[d].durs.length ? Math.min(...byDay[d].durs) : null), borderColor: '#60a5fa', tension: 0.25, pointRadius: 2 },
+            { label: 'max (s)', data: days.map(d => byDay[d].durs.length ? Math.max(...byDay[d].durs) : null), borderColor: '#d946ef', tension: 0.25, pointRadius: 2 },
+            { label: 'avg (s)', data: days.map(d => byDay[d].durs.length ? Math.round(byDay[d].durs.reduce((a, b) => a + b, 0) / byDay[d].durs.length) : null), borderColor: '#eab308', tension: 0.25, pointRadius: 2 }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          scales: { y: { beginAtZero: true } },
+          plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8 } } }
+        }
+      });
+
+      // 4. Contributors Stepped Chart
+      makeChart('overviewContribChart', {
+        type: 'line',
+        data: {
+          labels: days.map(d => d.slice(5)),
           datasets: [{
-            label: 'Runs',
-            data: topBranches.map(x => x[1]),
-            backgroundColor: '#a371f7',
-            borderRadius: 4
+            label: 'active actors',
+            data: days.map(d => byDay[d].actors.size),
+            borderColor: '#eab308',
+            stepped: true,
+            pointRadius: 2
           }]
         },
         options: {
-          indexAxis: 'y',
-          responsive: true,
-          maintainAspectRatio: false,
-          scales: { x: { beginAtZero: true, ticks: { precision: 0 } } },
-          plugins: { legend: { display: false } }
+          responsive: true, maintainAspectRatio: false,
+          scales: { y: { beginAtZero: true, ticks: { precision: 0 } } },
+          plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8 } } }
         }
       });
-    }
 
-    function renderTable() {
-      const pageSize = parseInt(document.getElementById('page-size').value, 10) || 15;
-      const total = filteredRuns.length;
-      const totalPages = Math.max(1, Math.ceil(total / pageSize));
-      if (currentPage > totalPages) currentPage = totalPages;
-
-      const startIdx = (currentPage - 1) * pageSize;
-      const endIdx = Math.min(startIdx + pageSize, total);
-      const pageItems = filteredRuns.slice(startIdx, endIdx);
-
-      const tbody = document.getElementById('runs');
-      if (!pageItems.length) {
-        tbody.innerHTML = '<tr><td colspan="8" class="empty">No matching workflow runs found.</td></tr>';
-      } else {
-        tbody.innerHTML = pageItems.map(r => {
-          const state = (r.conclusion || r.status || 'unknown').toLowerCase();
-          const cls = state === 'success' ? 'success' : state === 'failure' ? 'failure' : 'other';
-          const title = r.display_title || (r.head_commit && r.head_commit.message) || '';
-          const actor = (r.actor && r.actor.login) || '-';
-          const dur = formatSec(getDurationSec(r));
-          return `
-            <tr>
+      // Latest 6 runs preview
+      const preview = runs.slice(0, 6);
+      document.getElementById('overview-recent-runs').innerHTML = preview.length
+        ? preview.map(r => {
+            const st = (r.conclusion || r.status || 'unknown').toLowerCase();
+            const cls = st === 'success' ? 'success' : st === 'failure' ? 'failure' : 'other';
+            const title = r.display_title || (r.head_commit && r.head_commit.message) || '';
+            return `<tr>
               <td><a class="run-link" href="${escapeHtml(r.html_url)}" target="_blank" rel="noopener">#${r.run_number}</a></td>
-              <td>
-                <span class="wf-name">${escapeHtml(r.name)}</span>
-                <span class="commit-title" title="${escapeHtml(title)}">${escapeHtml(title)}</span>
-              </td>
+              <td><span class="wf-name">${escapeHtml(r.name)}</span><span class="commit-title">${escapeHtml(title)}</span></td>
               <td><code>${escapeHtml(r.head_branch)}</code></td>
-              <td>${escapeHtml(r.event)}</td>
-              <td>${escapeHtml(actor)}</td>
-              <td>${dur}</td>
-              <td><span class="badge ${cls}">${escapeHtml(state.toUpperCase())}</span></td>
+              <td>${formatSec(getDurationSec(r))}</td>
+              <td><span class="badge ${cls}">${escapeHtml(st.toUpperCase())}</span></td>
               <td>${new Date(r.created_at).toLocaleString()}</td>
-            </tr>
-          `;
-        }).join('');
-      }
-
-      document.getElementById('page-info').textContent = total
-        ? `Showing ${startIdx + 1}–${endIdx} of ${total} runs (Page ${currentPage} of ${totalPages})`
-        : 'Showing 0–0 of 0 runs';
-
-      const controls = document.getElementById('page-controls');
-      const buttons = [];
-      buttons.push(`<button class="page-btn" ${currentPage === 1 ? 'disabled' : ''} data-page="${currentPage - 1}">&laquo; Prev</button>`);
-
-      const windowSize = 2;
-      for (let p = 1; p <= totalPages; p++) {
-        if (p === 1 || p === totalPages || (p >= currentPage - windowSize && p <= currentPage + windowSize)) {
-          buttons.push(`<button class="page-btn ${p === currentPage ? 'active' : ''}" data-page="${p}">${p}</button>`);
-        } else if (p === currentPage - windowSize - 1 || p === currentPage + windowSize + 1) {
-          buttons.push(`<span style="padding:0 4px;">...</span>`);
-        }
-      }
-
-      buttons.push(`<button class="page-btn" ${currentPage === totalPages ? 'disabled' : ''} data-page="${currentPage + 1}">Next &raquo;</button>`);
-      controls.innerHTML = buttons.join('');
-      controls.querySelectorAll('button[data-page]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          currentPage = parseInt(btn.dataset.page, 10);
-          renderTable();
-        });
-      });
+            </tr>`;
+          }).join('')
+        : '<tr><td colspan="6" class="empty">No runs in selected range.</td></tr>';
     }
 
-    function applyFilters(resetPage = true) {
+    function applyTableFilters(resetPage = true) {
       const q = document.getElementById('search-input').value.trim().toLowerCase();
-      const wf = document.getElementById('workflow-filter').value;
       const br = document.getElementById('branch-filter').value;
       const st = document.getElementById('status-filter').value;
 
-      filteredRuns = allRuns.filter(r => {
-        if (wf !== 'all' && r.name !== wf) return false;
+      tableRuns = scopedRuns.filter(r => {
         if (br !== 'all' && r.head_branch !== br) return false;
         const state = (r.conclusion || r.status || '').toLowerCase();
         if (st !== 'all' && state !== st) return false;
         if (q) {
-          const hay = [
-            r.run_number,
-            r.name,
-            r.display_title,
-            r.head_branch,
-            r.actor && r.actor.login,
-            r.head_commit && r.head_commit.message
-          ].join(' ').toLowerCase();
+          const hay = [r.run_number, r.name, r.display_title, r.head_branch, r.actor && r.actor.login, r.head_commit && r.head_commit.message].join(' ').toLowerCase();
           if (!hay.includes(q)) return false;
         }
         return true;
       });
-
       if (resetPage) currentPage = 1;
-      updateCardsAndCharts(filteredRuns);
-      renderTable();
+      renderRunsTable();
     }
 
-    fetch('runs.json?t=' + Date.now(), { cache: 'no-store' })
-      .then(res => {
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        return res.json();
-      })
-      .then(data => {
-        allRuns = data.workflow_runs || [];
-        const synced = data.synced_at ? new Date(data.synced_at).toLocaleString() : 'Unknown';
-        const totalAvail = data.total_count || allRuns.length;
-        document.getElementById('updated').innerHTML =
-          `Source: <a href="https://github.com/FourDirections-Capstone-Organization/STARS" target="_blank" rel="noopener">FourDirections-Capstone-Organization/STARS</a> &bull; Loaded ${allRuns.length} of ${totalAvail} total runs &bull; Last synced: ${escapeHtml(synced)}`;
+    function renderRunsTable() {
+      const pageSize = parseInt(document.getElementById('page-size').value, 10) || 15;
+      const total = tableRuns.length;
+      const totalPages = Math.max(1, Math.ceil(total / pageSize));
+      if (currentPage > totalPages) currentPage = totalPages;
 
-        const wfSelect = document.getElementById('workflow-filter');
-        [...new Set(allRuns.map(r => r.name).filter(Boolean))].forEach(name => {
-          const opt = document.createElement('option');
-          opt.value = name;
-          opt.textContent = name;
-          wfSelect.appendChild(opt);
-        });
+      const start = (currentPage - 1) * pageSize;
+      const end = Math.min(start + pageSize, total);
+      const items = tableRuns.slice(start, end);
 
-        const brSelect = document.getElementById('branch-filter');
-        [...new Set(allRuns.map(r => r.head_branch).filter(Boolean))].forEach(b => {
-          const opt = document.createElement('option');
-          opt.value = b;
-          opt.textContent = b;
-          brSelect.appendChild(opt);
-        });
+      const tbody = document.getElementById('runs-tbody');
+      tbody.innerHTML = items.length
+        ? items.map(r => {
+            const st = (r.conclusion || r.status || 'unknown').toLowerCase();
+            const cls = st === 'success' ? 'success' : st === 'failure' ? 'failure' : 'other';
+            const title = r.display_title || (r.head_commit && r.head_commit.message) || '';
+            const actor = (r.actor && r.actor.login) || '-';
+            return `<tr>
+              <td><a class="run-link" href="${escapeHtml(r.html_url)}" target="_blank" rel="noopener">#${r.run_number}</a></td>
+              <td><span class="wf-name">${escapeHtml(r.name)}</span><span class="commit-title" title="${escapeHtml(title)}">${escapeHtml(title)}</span></td>
+              <td><code>${escapeHtml(r.head_branch)}</code></td>
+              <td>${escapeHtml(r.event)}</td>
+              <td>${escapeHtml(actor)}</td>
+              <td>${formatSec(getDurationSec(r))}</td>
+              <td><span class="badge ${cls}">${escapeHtml(st.toUpperCase())}</span></td>
+              <td>${new Date(r.created_at).toLocaleString()}</td>
+            </tr>`;
+          }).join('')
+        : '<tr><td colspan="8" class="empty">No matching workflow runs found.</td></tr>';
 
-        document.getElementById('search-input').addEventListener('input', () => applyFilters(true));
-        wfSelect.addEventListener('change', () => applyFilters(true));
-        brSelect.addEventListener('change', () => applyFilters(true));
-        document.getElementById('status-filter').addEventListener('change', () => applyFilters(true));
-        document.getElementById('page-size').addEventListener('change', () => { currentPage = 1; renderTable(); });
+      document.getElementById('page-info').textContent = total
+        ? `Showing ${start + 1}–${end} of ${total} runs (Page ${currentPage} of ${totalPages})`
+        : 'Showing 0–0 of 0 runs';
 
-        applyFilters(true);
-      })
-      .catch(() => {
-        document.getElementById('updated').textContent = 'Failed to load runs.json. Please trigger the Sync & Deploy workflow.';
-        document.getElementById('runs').innerHTML = '<tr><td colspan="8" class="empty">Unable to load pipeline data.</td></tr>';
+      const controls = document.getElementById('page-controls');
+      const btns = [`<button class="page-btn" ${currentPage === 1 ? 'disabled' : ''} data-page="${currentPage - 1}">&laquo; Prev</button>`];
+      for (let p = 1; p <= totalPages; p++) {
+        if (p === 1 || p === totalPages || (p >= currentPage - 2 && p <= currentPage + 2)) {
+          btns.push(`<button class="page-btn ${p === currentPage ? 'active' : ''}" data-page="${p}">${p}</button>`);
+        } else if (p === currentPage - 3 || p === currentPage + 3) {
+          btns.push(`<span style="padding:0 4px;">...</span>`);
+        }
+      }
+      btns.push(`<button class="page-btn" ${currentPage === totalPages ? 'disabled' : ''} data-page="${currentPage + 1}">Next &raquo;</button>`);
+      controls.innerHTML = btns.join('');
+      controls.querySelectorAll('button[data-page]').forEach(b => {
+        b.addEventListener('click', () => { currentPage = parseInt(b.dataset.page, 10); renderRunsTable(); });
       });
+    }
+
+    function renderDeployments() {
+      const cdRuns = scopedRuns.filter(r => r.name === 'Continuous Deployment');
+      const byDay = {};
+      cdRuns.forEach(r => {
+        const d = (r.created_at || '').slice(0, 10);
+        if (!d) return;
+        if (!byDay[d]) byDay[d] = { ok: 0, fail: 0 };
+        if (r.conclusion === 'success') byDay[d].ok++;
+        else if (r.conclusion === 'failure') byDay[d].fail++;
+      });
+      const days = Object.keys(byDay).sort().slice(-20);
+
+      makeChart('cdTrendChart', {
+        type: 'bar',
+        data: {
+          labels: days.map(d => d.slice(5)),
+          datasets: [
+            { label: 'Succeeded', data: days.map(d => byDay[d].ok), backgroundColor: '#3fb950', borderRadius: 3 },
+            { label: 'Failed', data: days.map(d => byDay[d].fail), backgroundColor: '#e05347', borderRadius: 3 }
+          ]
+        },
+        options: { responsive: true, maintainAspectRatio: false, scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true, ticks: { precision: 0 } } } }
+      });
+
+      const recentCd = cdRuns.filter(r => getDurationSec(r) !== null).slice(0, 25).reverse();
+      makeChart('cdDurChart', {
+        type: 'line',
+        data: {
+          labels: recentCd.map(r => `#${r.run_number}`),
+          datasets: [{
+            label: 'Duration (s)',
+            data: recentCd.map(getDurationSec),
+            borderColor: '#3b82f6',
+            backgroundColor: 'rgba(59,130,246,0.15)',
+            fill: true,
+            tension: 0.25,
+            pointBackgroundColor: recentCd.map(r => r.conclusion === 'success' ? '#3fb950' : '#e05347')
+          }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } }, plugins: { legend: { display: false } } }
+      });
+
+      document.getElementById('cd-tbody').innerHTML = cdRuns.slice(0, 20).map(r => {
+        const st = (r.conclusion || r.status || 'unknown').toLowerCase();
+        const cls = st === 'success' ? 'success' : st === 'failure' ? 'failure' : 'other';
+        const title = r.display_title || (r.head_commit && r.head_commit.message) || '';
+        return `<tr>
+          <td><a class="run-link" href="${escapeHtml(r.html_url)}" target="_blank" rel="noopener">#${r.run_number}</a></td>
+          <td><span class="commit-title">${escapeHtml(title)}</span></td>
+          <td><code>${escapeHtml(r.head_branch)}</code></td>
+          <td>${escapeHtml((r.actor && r.actor.login) || '-')}</td>
+          <td>${formatSec(getDurationSec(r))}</td>
+          <td><span class="badge ${cls}">${escapeHtml(st.toUpperCase())}</span></td>
+          <td>${new Date(r.created_at).toLocaleString()}</td>
+        </tr>`;
+      }).join('') || '<tr><td colspan="7" class="empty">No deployments in selected range.</td></tr>';
+    }
+
+    function renderFailures() {
+      const failed = scopedRuns.filter(r => r.conclusion === 'failure');
+      const ciFail = failed.filter(r => r.name === 'Continuous Integration').length;
+      const cdFail = failed.filter(r => r.name === 'Continuous Deployment').length;
+
+      makeChart('failByWfChart', {
+        type: 'bar',
+        data: {
+          labels: ['Continuous Integration', 'Continuous Deployment'],
+          datasets: [{ label: 'Failed Runs', data: [ciFail, cdFail], backgroundColor: ['#e05347', '#a87424'], borderRadius: 4 }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }, plugins: { legend: { display: false } } }
+      });
+
+      const byDay = {};
+      scopedRuns.forEach(r => {
+        const d = (r.created_at || '').slice(0, 10);
+        if (!d || (r.conclusion !== 'success' && r.conclusion !== 'failure')) return;
+        if (!byDay[d]) byDay[d] = { total: 0, fail: 0 };
+        byDay[d].total++;
+        if (r.conclusion === 'failure') byDay[d].fail++;
+      });
+      const days = Object.keys(byDay).sort().slice(-20);
+      makeChart('cfrTrendChart', {
+        type: 'line',
+        data: {
+          labels: days.map(d => d.slice(5)),
+          datasets: [{
+            label: 'Failure Rate (%)',
+            data: days.map(d => Math.round((byDay[d].fail / byDay[d].total) * 100)),
+            borderColor: '#e05347',
+            backgroundColor: 'rgba(224,83,71,0.14)',
+            fill: true,
+            tension: 0.25
+          }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, max: 100 } }, plugins: { legend: { display: false } } }
+      });
+
+      document.getElementById('failures-tbody').innerHTML = failed.slice(0, 25).map(r => {
+        const title = r.display_title || (r.head_commit && r.head_commit.message) || '';
+        return `<tr>
+          <td><a class="run-link" href="${escapeHtml(r.html_url)}" target="_blank" rel="noopener">#${r.run_number}</a></td>
+          <td><span class="wf-name">${escapeHtml(r.name)}</span><span class="commit-title">${escapeHtml(title)}</span></td>
+          <td><code>${escapeHtml(r.head_branch)}</code></td>
+          <td>${escapeHtml((r.actor && r.actor.login) || '-')}</td>
+          <td>${formatSec(getDurationSec(r))}</td>
+          <td>${new Date(r.created_at).toLocaleString()}</td>
+        </tr>`;
+      }).join('') || '<tr><td colspan="6" class="empty">Zero failures in selected range.</td></tr>';
+    }
+
+    function renderBranchesAndActors() {
+      const brCounts = {}, actCounts = {}, trigCounts = {};
+      scopedRuns.forEach(r => {
+        const b = r.head_branch || 'unknown';
+        const a = (r.actor && r.actor.login) || 'unknown';
+        const t = r.event || 'unknown';
+        brCounts[b] = (brCounts[b] || 0) + 1;
+        actCounts[a] = (actCounts[a] || 0) + 1;
+        trigCounts[t] = (trigCounts[t] || 0) + 1;
+      });
+      const topBr = Object.entries(brCounts).sort((a, b) => b[1] - a[1]).slice(0, 8);
+      const topAct = Object.entries(actCounts).sort((a, b) => b[1] - a[1]).slice(0, 8);
+      const trigs = Object.entries(trigCounts).sort((a, b) => b[1] - a[1]);
+
+      makeChart('branchBarChart', {
+        type: 'bar',
+        data: { labels: topBr.map(x => x[0]), datasets: [{ label: 'Runs', data: topBr.map(x => x[1]), backgroundColor: '#3b82f6', borderRadius: 4 }] },
+        options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, scales: { x: { beginAtZero: true, ticks: { precision: 0 } } }, plugins: { legend: { display: false } } }
+      });
+
+      makeChart('actorBarChart', {
+        type: 'bar',
+        data: { labels: topAct.map(x => x[0]), datasets: [{ label: 'Runs', data: topAct.map(x => x[1]), backgroundColor: '#a87424', borderRadius: 4 }] },
+        options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, scales: { x: { beginAtZero: true, ticks: { precision: 0 } } }, plugins: { legend: { display: false } } }
+      });
+
+      makeChart('triggerChart', {
+        type: 'bar',
+        data: { labels: trigs.map(x => x[0]), datasets: [{ label: 'Runs', data: trigs.map(x => x[1]), backgroundColor: '#3fb950', borderRadius: 4 }] },
+        options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }, plugins: { legend: { display: false } } }
+      });
+    }
+
+    function refreshActiveView() {
+      scopedRuns = getScopedRuns();
+      if (activeTab === 'overview') renderOverview();
+      else if (activeTab === 'runs') applyTableFilters(true);
+      else if (activeTab === 'deployments') renderDeployments();
+      else if (activeTab === 'failures') renderFailures();
+      else if (activeTab === 'branches') renderBranchesAndActors();
+    }
+
+    function switchTab(tab) {
+      activeTab = tab;
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+      document.querySelectorAll('.view-section').forEach(s => s.classList.toggle('active', s.id === `tab-${tab}`));
+      refreshActiveView();
+    }
+
+    function loadData() {
+      document.getElementById('sync-status').textContent = 'Syncing...';
+      fetch('runs.json?t=' + Date.now(), { cache: 'no-store' })
+        .then(res => { if (!res.ok) throw new Error('HTTP ' + res.status); return res.json(); })
+        .then(data => {
+          allRuns = data.workflow_runs || [];
+          const synced = data.synced_at ? new Date(data.synced_at).toLocaleString() : 'Unknown';
+          document.getElementById('sync-status').textContent = `Synced ${synced}`;
+
+          const brSelect = document.getElementById('branch-filter');
+          brSelect.innerHTML = '<option value="all">All Branches</option>';
+          [...new Set(allRuns.map(r => r.head_branch).filter(Boolean))].forEach(b => {
+            const opt = document.createElement('option');
+            opt.value = b;
+            opt.textContent = b;
+            brSelect.appendChild(opt);
+          });
+
+          refreshActiveView();
+        })
+        .catch(() => {
+          document.getElementById('sync-status').textContent = 'Failed to load runs.json';
+        });
+    }
+
+    document.querySelectorAll('.nav-btn[data-tab]').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+    document.getElementById('time-range').addEventListener('change', refreshActiveView);
+    document.getElementById('global-workflow').addEventListener('change', refreshActiveView);
+    document.getElementById('refresh-btn').addEventListener('click', loadData);
+    document.getElementById('search-input').addEventListener('input', () => applyTableFilters(true));
+    document.getElementById('branch-filter').addEventListener('change', () => applyTableFilters(true));
+    document.getElementById('status-filter').addEventListener('change', () => applyTableFilters(true));
+    document.getElementById('page-size').addEventListener('change', () => { currentPage = 1; renderRunsTable(); });
+
+    loadData();
   </script>
 </body>
 </html>
